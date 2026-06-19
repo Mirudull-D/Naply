@@ -33,3 +33,13 @@ export async function deleteProductFromDB(productId: string) {
   const newProducts = products.filter(p => p.id !== productId);
   await fs.writeFile(DB_PATH, JSON.stringify(newProducts, null, 2), 'utf-8');
 }
+
+export async function updateProductInDB(updatedProduct: Product) {
+  await initDB();
+  const products = await getProductsFromDB();
+  const index = products.findIndex(p => p.id === updatedProduct.id);
+  if (index !== -1) {
+    products[index] = updatedProduct;
+    await fs.writeFile(DB_PATH, JSON.stringify(products, null, 2), 'utf-8');
+  }
+}
