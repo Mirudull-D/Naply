@@ -7,10 +7,9 @@ export default function AdminLayout({
 }) {
   return (
     <div className="w-full bg-slate-50/50 py-4 flex-1">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-4">
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Admin Dashboard</h1>
-          <p className="mt-1 text-sm text-gray-500 hidden md:block">Manage your store products, categories, and inventory.</p>
+      <div className="w-full mx-auto px-4 sm:px-8 lg:px-12 xl:px-16">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Admin Dashboard</h1>
         </div>
 
         <div className="flex flex-wrap md:flex-nowrap gap-8">

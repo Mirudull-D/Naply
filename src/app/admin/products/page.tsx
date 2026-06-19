@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getProductsFromDB, deleteProductFromDB } from '@/lib/db';
 import { deleteProductAction } from '@/app/actions/productActions';
+import ProductRow from './ProductRow';
 
 export default async function AdminProductsPage() {
   const products = await getProductsFromDB();
@@ -57,40 +58,7 @@ export default async function AdminProductsPage() {
               </tr>
             ) : (
               products.map((product) => (
-                <tr key={product.id} className="hover:bg-gray-50/50 transition-colors">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="h-10 w-10 shrink-0 rounded-lg bg-orange-100 flex items-center justify-center font-bold text-orange-600">
-                        {product.name.charAt(0)}
-                      </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900">{product.name}</div>
-                        <div className="text-sm text-gray-500">₹{product.price}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                      {product.category}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {product.sizes?.length || 0} Sizes
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                      Active
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <form action={async () => {
-                      'use server';
-                      await deleteProductAction(product.id);
-                    }}>
-                      <button className="text-red-600 hover:text-red-900 ml-4 font-medium">Delete</button>
-                    </form>
-                  </td>
-                </tr>
+                <ProductRow key={product.id} product={product} />
               ))
             )}
           </tbody>

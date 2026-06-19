@@ -1,23 +1,32 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
 import { type Product } from '@/types';
 import SizeSelectorModal from './SizeSelectorModal';
 
 export default function ProductDetailClient({ product }: { product: Product }) {
-  // Use our gorgeous new AI generated premium images for all products as a demo
-  const premiumImages = [
-    '/images/mattress-1.png',
-    '/images/mattress-2.png',
-    '/images/mattress-3.png',
-  ];
+  // Use actual product images or fallback
+  const productImages = product.images && product.images.length > 0 && !product.images[0].includes('placehold.co')
+    ? product.images 
+    : [
+        '/images/mattress-1.png',
+        '/images/mattress-2.png',
+        '/images/mattress-3.png',
+      ];
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const { addItem } = useCart();
+  const { toggleItem, isInWishlist } = useWishlist();
+  
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
+
   const discount = product.discount ?? 0;
+  const inWishlist = isClient ? isInWishlist(product.id) : false;
 
   return (
     <div className="bg-[#fcfcfc] min-h-screen">
@@ -29,7 +38,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
             {/* Main Hero Image */}
             <div className="relative aspect-[4/3] rounded-[2rem] overflow-hidden bg-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.05)] border border-gray-100/50 group">
               <Image
-                src={premiumImages[selectedImage]}
+                src={productImages[selectedImage]}
                 alt={product.name}
                 fill
                 priority
@@ -46,7 +55,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
 
             {/* Thumbnails */}
             <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
-              {premiumImages.map((img, i) => (
+              {productImages.map((img, i) => (
                 <button
                   key={i}
                   onClick={() => setSelectedImage(i)}
@@ -155,6 +164,13 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
                 Share This Mattress
+              </button>
+              <button
+                onClick={() => toggleItem(product)}
+                className={`w-full border-2 ${inWishlist ? 'border-primary text-primary bg-red-50' : 'border-gray-200 text-gray-700 hover:border-gray-900 hover:text-gray-900'} font-bold py-4 px-8 rounded-2xl transition-all duration-300 text-base flex items-center justify-center gap-2`}
+              >
+                <svg className={`w-5 h-5 transition-colors ${inWishlist ? 'fill-primary text-primary' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={inWishlist ? 1 : 2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                {inWishlist ? 'Saved to Wishlist' : 'Add to Wishlist'}
               </button>
             </div>
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import SortSelect from "@/components/SortSelect";
-import { products, categories } from "@/lib/mock-data";
+import { categories } from "@/lib/mock-data";
+import { getProductsFromDB } from "@/lib/db";
 
 const materials = ["Foam", "Coir", "Spring", "Latex"] as const;
 
@@ -25,7 +26,8 @@ export default async function ProductsPage({
   const materialFilter = typeof params.material === "string" ? params.material : null;
   const sort = typeof params.sort === "string" ? params.sort : "featured";
 
-  let filtered = [...products];
+  const dbProducts = await getProductsFromDB();
+  let filtered = dbProducts.filter((p) => p.sizes && p.sizes.length > 0);
 
   if (categoryFilter) {
     filtered = filtered.filter(
@@ -35,7 +37,7 @@ export default async function ProductsPage({
   if (materialFilter) {
     filtered = filtered.filter(
       (p) =>
-        p.materials.some(
+        p.materials?.some(
           (m) => m.toLowerCase().includes(materialFilter.toLowerCase())
         ) || p.category.toLowerCase() === materialFilter.toLowerCase()
     );

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 import ProductCard from '@/components/ProductCard';
 import ProductDetailClient from '@/components/ProductDetailClient';
-import { getProductBySlug, getRelatedProducts } from '@/lib/mock-data';
+import { getProductsFromDB } from '@/lib/db';
 
 export async function generateMetadata({
   params,
@@ -10,7 +10,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const products = await getProductsFromDB();
+  const product = products.find(p => p.slug === slug);
   if (!product) return { title: 'Product Not Found - Palani Bed House' };
   return {
     title: `${product.name} - Palani Bed House`,
@@ -24,9 +25,11 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const products = await getProductsFromDB();
+  const product = products.find(p => p.slug === slug);
+  const relatedProducts = products.filter(p => p.category === product?.category && p.id !== product?.id && p.sizes && p.sizes.length > 0).slice(0, 4);
 
-  if (!product) {
+  if (!product || !product.sizes || product.sizes.length === 0) {
     return (
       <div className="container-main py-20 text-center">
         <svg className="w-20 h-20 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -38,8 +41,6 @@ export default async function ProductDetailPage({
       </div>
     );
   }
-
-  const relatedProducts = getRelatedProducts(product);
 
   return (
     <div>

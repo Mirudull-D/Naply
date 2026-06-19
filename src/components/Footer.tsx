@@ -6,12 +6,12 @@ import { categories, navItems } from '@/lib/mock-data';
 
 export default function Footer() {
   const pathname = usePathname();
-  if (pathname?.startsWith('/admin')) {
+  if (pathname !== '/') {
     return null;
   }
   
   return (
-    <footer className="bg-primary-dark text-white">
+    <footer className="bg-gray-950 text-white">
       <div className="container-main py-12 md:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
           <div>

@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Product } from '@/types';
 import SizeSelectorModal from './SizeSelectorModal';
+import { useWishlist } from '@/context/WishlistContext';
 
 interface ProductCardProps {
   product: Product;
@@ -13,21 +14,42 @@ interface ProductCardProps {
 export default function ProductCard({ product }: ProductCardProps) {
   const [imgError, setImgError] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const { toggleItem, isInWishlist } = useWishlist();
+  
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
 
   const discount = product.discount ?? 0;
   const currentPrice = product.price;
+  const inWishlist = isClient ? isInWishlist(product.id) : false;
 
   return (
     <>
-      <div className="group bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-primary/20 transition-all duration-300 flex flex-col">
-        <Link href={`/product/${product.slug}`} className="relative block overflow-hidden aspect-[4/3]">
+      <div className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-[0_20px_40px_-15px_rgba(218,33,40,0.15)] hover:border-primary/30 hover:-translate-y-2 transition-all duration-500 ease-out flex flex-col relative">
+        
+        {/* Wishlist Button */}
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleItem(product);
+          }}
+          className="absolute top-3 right-3 p-2 bg-white/90 backdrop-blur-sm rounded-full shadow-md text-gray-400 hover:text-primary transition-colors z-20"
+          aria-label="Toggle Wishlist"
+        >
+          <svg className={`w-5 h-5 transition-colors ${inWishlist ? 'fill-primary text-primary' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={inWishlist ? 1 : 2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+        </button>
+
+        <Link href={`/product/${product.slug}`} className="relative block overflow-hidden aspect-[4/3] z-10">
           {!imgError ? (
             <Image
               src={product.thumbnail}
               alt={product.name}
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-              className="object-cover group-hover:scale-105 transition-transform duration-500"
+              className="object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
               onError={() => setImgError(true)}
             />
           ) : (
@@ -99,17 +121,17 @@ export default function ProductCard({ product }: ProductCardProps) {
             ))}
           </div>
 
-          <div className="mt-auto space-y-2">
+          <div className="mt-auto space-y-2.5">
             <button
               onClick={() => setModalOpen(true)}
-              className="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-2.5 px-4 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 animate-pulse-glow"
+              className="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-2.5 px-4 rounded-xl transition-all duration-300 text-sm flex items-center justify-center gap-2 group-hover:shadow-[0_8px_20px_-6px_rgba(218,33,40,0.5)] group-hover:-translate-y-0.5"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
               Select Size & Add to Cart
             </button>
             <Link
               href={`/product/${product.slug}`}
-              className="block w-full text-center border border-gray-300 text-gray-600 font-medium py-2 px-4 rounded-lg transition-colors text-sm hover:border-primary hover:text-primary"
+              className="block w-full text-center border-2 border-transparent text-gray-600 bg-gray-50 font-medium py-2 px-4 rounded-xl transition-all duration-300 text-sm group-hover:border-primary/20 hover:!border-primary hover:text-primary hover:bg-white"
             >
               View Details
             </Link>
