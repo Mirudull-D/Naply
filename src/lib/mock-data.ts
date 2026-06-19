@@ -13,11 +13,11 @@ export const products: Product[] = [
     originalPrice: 24999,
     discount: 36,
     images: [
-      'https://placehold.co/800x600/ea580c/white?text=DreamCloud+Foam',
+      'https://placehold.co/800x600/DA2128/white?text=DreamCloud+Foam',
       'https://placehold.co/800x600/1e3a5f/white?text=DreamCloud+Side',
       'https://placehold.co/800x600/c2410c/white?text=DreamCloud+Detail',
     ],
-    thumbnail: 'https://placehold.co/400x300/ea580c/white?text=DreamCloud',
+    thumbnail: 'https://placehold.co/400x300/DA2128/white?text=DreamCloud',
     rating: 4.8,
     reviewCount: 234,
     inStock: true,
@@ -363,7 +363,7 @@ export const categories: Category[] = [
     id: 'c1',
     name: 'Foam Mattresses',
     description: 'Pressure-relieving memory foam and cooling gel mattresses for contouring comfort.',
-    image: 'https://placehold.co/600x400/ea580c/white?text=Foam',
+    image: 'https://placehold.co/600x400/DA2128/white?text=Foam',
     href: '/products?category=Foam',
   },
   {

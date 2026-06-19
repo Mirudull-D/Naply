@@ -153,11 +153,13 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
+      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backgroundColor: 'rgba(0,0,0,0.5)' }}
       onClick={handleBackdropClick}
     >
-      <div className="bg-white rounded-[24px] w-full max-w-[460px] max-h-[95vh] overflow-y-auto shadow-2xl p-6 relative z-[70] block">
+      <div 
+        style={{ backgroundColor: 'white', borderRadius: '24px', width: '100%', maxWidth: '460px', maxHeight: '95vh', overflowY: 'auto', padding: '24px', position: 'relative' }}
+        className="shadow-2xl"
+      >
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -172,14 +174,13 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
           {/* Bed Size Section */}
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-3">Size</label>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '12px' }}>
               {bedSizes.map((s) => (
                 <button
                   key={s}
                   onClick={() => setBedSize(s)}
+                  style={{ gridColumn: s === 'Custom Size' ? 'span 2 / span 2' : 'auto' }}
                   className={`px-4 py-3.5 text-sm font-semibold rounded-[12px] border-2 transition-all text-center ${
-                    s === 'Custom Size' ? 'col-span-2' : ''
-                  } ${
                     bedSize === s
                       ? 'border-[#dc2626] bg-white text-gray-900 shadow-sm'
                       : 'border-transparent bg-[#f8f9fa] text-gray-600 hover:bg-gray-100 hover:text-gray-900'
@@ -194,7 +195,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
           {/* Height Section */}
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-3">Height (inch)</label>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '12px' }}>
               {heights.map((h) => {
                 const numericHeight = h.replace(/"/g, '');
                 return (
