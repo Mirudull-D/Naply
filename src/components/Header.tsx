@@ -8,6 +8,8 @@ import { useCart } from '@/context/CartContext';
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shopDropdown, setShopDropdown] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const { totalItems } = useCart();
 
   return (
@@ -34,12 +36,10 @@ export default function Header() {
       <nav className="container-main">
         <div className="flex items-center justify-between h-16 md:h-20">
           <Link href="/" className="flex items-center gap-2">
-            <div className="w-9 h-9 md:w-10 md:h-10 bg-primary rounded-lg flex items-center justify-center">
-              <svg className="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
-            </div>
-            <div>
-              <span className="text-lg md:text-xl font-bold text-primary-dark">Palani</span>
-              <span className="text-lg md:text-xl font-bold text-primary"> Bed House</span>
+            
+            <div className="font-playfair flex gap-1">
+              <span className="text-xl md:text-2xl font-black text-primary-dark tracking-tight">Palani</span>
+              <span className="text-xl md:text-2xl font-bold text-primary tracking-tight">Bed House</span>
             </div>
           </Link>
 
@@ -75,10 +75,42 @@ export default function Header() {
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 md:gap-3">
+            {/* Animated Search Bar */}
+            <div className="flex items-center">
+              <div className={`overflow-hidden transition-all duration-500 ease-in-out flex items-center ${searchOpen ? 'w-[140px] sm:w-48 md:w-64 opacity-100 mr-1 sm:mr-2' : 'w-0 opacity-0 mr-0'}`}>
+                <input
+                  type="text"
+                  placeholder="Search..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-gray-100 text-sm text-gray-900 rounded-full px-4 py-2 border-none focus:ring-2 focus:ring-primary outline-none transition-shadow"
+                />
+              </div>
+              <button
+                onClick={() => setSearchOpen(!searchOpen)}
+                className={`p-2 rounded-full transition-colors ${searchOpen ? 'text-primary bg-red-50' : 'text-gray-700 hover:bg-gray-100'}`}
+                aria-label="Search"
+              >
+                <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              </button>
+            </div>
+
+            {/* Wishlist */}
+            <Link
+              href="/wishlist"
+              className="relative p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-700 hidden sm:block"
+              aria-label="Wishlist"
+            >
+              <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+              <span className="absolute top-0 right-0 bg-red-100 text-primary text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
+                0
+              </span>
+            </Link>
+
             <Link
               href="/cart"
-              className="relative p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              className="relative p-2 hover:bg-gray-100 rounded-full transition-colors"
             >
               <svg className="w-5 h-5 md:w-6 md:h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" /></svg>
               {totalItems > 0 && (

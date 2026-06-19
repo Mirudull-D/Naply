@@ -60,17 +60,17 @@ export default async function ProductsPage({
 
   return (
     <div>
-      <div className="bg-gradient-to-r from-primary via-primary-dark to-secondary-dark text-white py-10 md:py-14">
+      <div className="bg-[#fcfcfc] border-b border-gray-100 py-10 md:py-14">
         <div className="container-main">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h1 className="text-3xl md:text-4xl font-bold">Our Products</h1>
-              <p className="text-gray-300 mt-1">
+              <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">Our Products</h1>
+              <p className="text-gray-500 font-medium mt-2">
                 {filtered.length} product{filtered.length !== 1 ? "s" : ""} found
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <label htmlFor="sort" className="text-sm text-gray-300">
+              <label htmlFor="sort" className="text-sm font-semibold text-gray-700">
                 Sort by:
               </label>
               <SortSelect currentSort={sort} />
