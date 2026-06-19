@@ -301,23 +301,23 @@ export default function Home() {
         </section>
       )}
 
-      <section className="py-12 md:py-16 bg-gradient-to-r from-primary via-primary-dark to-secondary-dark text-white">
+      <section className="py-16 md:py-24 bg-gray-900 text-white border-t border-gray-800">
         <div className="container-main text-center">
-          <h2 className="text-2xl md:text-3xl font-bold mb-3 animate-fade-in-up">Ready for Better Sleep?</h2>
-          <p className="text-white/80 max-w-xl mx-auto mb-6 text-lg animate-fade-in-up animate-delay-100">
-            Contact us today for wholesale prices and immediate delivery across Tamil Nadu.
+          <h2 className="text-3xl md:text-4xl font-extrabold mb-4 animate-fade-in-up tracking-tight">Ready for Better Sleep?</h2>
+          <p className="text-gray-400 max-w-xl mx-auto mb-10 text-lg animate-fade-in-up animate-delay-100">
+            Contact us today for wholesale prices and immediate delivery across Tamil Nadu. Experience true luxury.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in-up animate-delay-200">
+          <div className="flex flex-col sm:flex-row gap-5 justify-center animate-fade-in-up animate-delay-200">
             <a
               href="tel:8601710434"
-              className="inline-flex items-center gap-2 bg-white text-primary px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-100 transition-all hover:scale-105"
+              className="inline-flex items-center justify-center gap-2 bg-primary text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-primary-dark transition-all hover:scale-105 shadow-[0_10px_30px_-10px_rgba(218,33,40,0.5)]"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
               Call 86107 10434
             </a>
             <Link
               href="/contact"
-              className="inline-flex items-center gap-2 border-2 border-white/50 text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-white/10 transition-all hover:scale-105"
+              className="inline-flex items-center justify-center gap-2 bg-gray-800 text-white border border-gray-700 hover:border-gray-500 hover:bg-gray-700 px-8 py-4 rounded-2xl font-bold text-lg transition-all"
             >
               Send Inquiry
             </Link>

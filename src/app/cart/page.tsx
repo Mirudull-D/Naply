@@ -10,11 +10,11 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div>
-        <div className="bg-gradient-to-r from-primary via-primary-dark to-secondary-dark text-white py-10 md:py-14">
-          <div className="container-main">
-            <h1 className="text-3xl md:text-4xl font-bold">Shopping Cart</h1>
-          </div>
+      <div className="bg-[#fcfcfc] border-b border-gray-100 py-10 md:py-14">
+        <div className="container-main">
+          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">Shopping Cart</h1>
         </div>
+      </div>
         <div className="container-main py-20 text-center">
           <svg className="w-20 h-20 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" /></svg>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Your cart is empty</h2>
@@ -29,10 +29,10 @@ export default function CartPage() {
 
   return (
     <div>
-      <div className="bg-gradient-to-r from-primary via-primary-dark to-secondary-dark text-white py-10 md:py-14">
+      <div className="bg-[#fcfcfc] border-b border-gray-100 py-10 md:py-14">
         <div className="container-main">
-          <h1 className="text-3xl md:text-4xl font-bold">Shopping Cart</h1>
-          <p className="text-gray-300 mt-1">{items.length} item{items.length !== 1 ? 's' : ''} in your cart</p>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">Shopping Cart</h1>
+          <p className="text-gray-500 font-medium mt-2">{items.length} item{items.length !== 1 ? 's' : ''} in your cart</p>
         </div>
       </div>
 
@@ -54,8 +54,21 @@ export default function CartPage() {
                   <Link href={`/product/${item.product.slug}`} className="font-semibold text-gray-900 hover:text-primary transition-colors">
                     {item.product.name}
                   </Link>
-                  <p className="text-sm text-gray-500 mt-1">{item.product.category} &middot; {item.selectedSize.label} ({item.selectedSize.dimensions})</p>
-                  <div className="flex items-center justify-between mt-3">
+                  <div className="mt-3 grid grid-cols-2 gap-y-1 gap-x-4">
+                    <div className="text-sm">
+                      <span className="text-gray-500">Category:</span> <span className="font-medium text-gray-900">{item.product.category}</span>
+                    </div>
+                    <div className="text-sm">
+                      <span className="text-gray-500">Size:</span> <span className="font-medium text-gray-900">{item.selectedSize.label}</span>
+                    </div>
+                    <div className="text-sm">
+                      <span className="text-gray-500">Dimensions:</span> <span className="font-medium text-gray-900">{item.selectedSize.dimensions}</span>
+                    </div>
+                    <div className="text-sm">
+                      <span className="text-gray-500">Firmness:</span> <span className="font-medium text-gray-900">Medium Firm</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between mt-4">
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => updateQuantity(item.product.id, item.selectedSize.id, item.quantity - 1)}
