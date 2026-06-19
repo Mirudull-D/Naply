@@ -43,7 +43,7 @@ export default async function ProductDetailPage({
 
   return (
     <div>
-      <div className="bg-white border-b">
+      <div className="bg-white">
         <div className="container-main py-3">
           <nav className="flex items-center gap-2 text-sm text-gray-500">
             <Link href="/" className="hover:text-primary transition-colors">Home</Link>

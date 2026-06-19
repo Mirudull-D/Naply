@@ -1,7 +1,15 @@
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { categories, navItems } from '@/lib/mock-data';
 
 export default function Footer() {
+  const pathname = usePathname();
+  if (pathname?.startsWith('/admin')) {
+    return null;
+  }
+  
   return (
     <footer className="bg-primary-dark text-white">
       <div className="container-main py-12 md:py-16">

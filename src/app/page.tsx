@@ -47,53 +47,94 @@ const sizeCards = [
 export default function Home() {
   return (
     <div>
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary via-primary-dark to-secondary-dark text-white">
-        <div className="absolute inset-0 opacity-20">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-primary-light rounded-full blur-3xl animate-float" />
-          <div className="absolute bottom-20 right-10 w-96 h-96 bg-primary-light rounded-full blur-3xl" style={{ animationDelay: '1.5s' }} />
-          <div className="absolute top-1/2 left-1/3 w-48 h-48 bg-primary rounded-full blur-3xl" style={{ animationDelay: '0.8s' }} />
-        </div>
-        <div className="container-main relative py-16 md:py-24 lg:py-32">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-4 py-1.5 mb-6 text-sm animate-fade-in">
-              <svg className="w-4 h-4 text-primary-light" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z" clipRule="evenodd" /></svg>
-              Trusted Kurl-on Home Wholesaler in Chennai
+      <section className="relative overflow-hidden bg-[#faf9f8] border-b border-gray-100">
+        <div className="container-main relative">
+          <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-8 py-16 md:py-24 lg:py-32">
+            
+            {/* Left Content */}
+            <div className="w-full lg:w-1/2 z-10">
+              <div className="inline-flex items-center gap-2 bg-white rounded-full px-4 py-2 mb-8 text-sm font-semibold text-gray-600 shadow-sm border border-gray-100 animate-fade-in">
+                <div className="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+                Trusted Kurl-on Home Wholesaler in Chennai
+              </div>
+              
+              <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-gray-900 leading-[1.1] mb-6 animate-slide-in-left tracking-tight">
+                Sleep Better,<br />
+                <span className="text-primary relative inline-block">
+                  Live Better
+                  <svg className="absolute w-full h-3 -bottom-1 left-0 text-primary/20" viewBox="0 0 100 10" preserveAspectRatio="none">
+                    <path d="M0 5 Q 50 10 100 5" stroke="currentColor" strokeWidth="4" fill="transparent"/>
+                  </svg>
+                </span>
+              </h1>
+              
+              <p className="text-lg md:text-xl text-gray-600 max-w-xl mb-10 leading-relaxed animate-fade-in-up animate-delay-200 font-light">
+                Premium Kurl-on mattresses at wholesale prices. Authorised dealer with immediate delivery across Chennai and Tamil Nadu. Experience true luxury every night.
+              </p>
+              
+              <div className="flex flex-col sm:flex-row gap-5 animate-fade-in-up animate-delay-300">
+                <Link
+                  href="/products"
+                  className="bg-primary text-white hover:bg-primary-dark px-8 py-4 rounded-2xl font-bold text-lg transition-all text-center shadow-[0_10px_30px_-10px_rgba(218,33,40,0.5)] hover:shadow-[0_10px_40px_-5px_rgba(218,33,40,0.6)] hover:-translate-y-1 flex items-center justify-center gap-2"
+                >
+                  Shop Collection
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                </Link>
+                <Link
+                  href="/contact"
+                  className="bg-white text-gray-900 hover:bg-gray-50 border border-gray-200 px-8 py-4 rounded-2xl font-semibold text-lg transition-all text-center flex items-center justify-center"
+                >
+                  Contact Us
+                </Link>
+              </div>
+              
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-4 mt-12 text-sm font-medium text-gray-500 animate-fade-in-up animate-delay-400">
+                <span className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
+                  </div>
+                  Free Delivery
+                </span>
+                <span className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
+                  </div>
+                  Genuine Products
+                </span>
+                <span className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
+                  </div>
+                  10+ Year Warranty
+                </span>
+              </div>
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-7xl font-bold leading-tight mb-4 animate-slide-in-left">
-              Sleep Better,<br />
-              <span className="text-primary-light">Live Better</span>
-            </h1>
-            <p className="text-lg md:text-xl text-gray-300 max-w-2xl mb-8 leading-relaxed animate-fade-in-up animate-delay-200">
-              Premium Kurl-on mattresses at wholesale prices. Authorised dealer with immediate delivery across Chennai and Tamil Nadu. Genuine products with full warranty.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 animate-fade-in-up animate-delay-300">
-              <Link
-                href="/products"
-                className="bg-white text-primary hover:bg-gray-100 px-8 py-4 rounded-xl font-bold text-lg transition-all text-center shadow-lg shadow-primary/30 animate-pulse-glow"
-              >
-                Shop Now
-              </Link>
-              <Link
-                href="/contact"
-                className="border-2 border-white/30 hover:border-white text-white px-8 py-4 rounded-xl font-semibold text-lg transition-all text-center backdrop-blur-sm"
-              >
-                Contact Us
-              </Link>
+
+            {/* Right Image */}
+            <div className="w-full lg:w-1/2 relative lg:h-[600px] h-[400px] rounded-3xl overflow-hidden shadow-2xl animate-fade-in-scale">
+              <Image
+                src="/images/hero.png"
+                alt="Luxury Bedroom with Premium Mattress"
+                fill
+                priority
+                className="object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+              
+              {/* Floating review card */}
+              <div className="absolute bottom-6 left-6 right-6 sm:right-auto bg-white/90 backdrop-blur-md rounded-2xl p-4 shadow-xl max-w-sm animate-float">
+                <div className="flex gap-1 mb-2 text-yellow-400">
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                </div>
+                <p className="text-sm font-medium text-gray-900">&quot;Best sleep I&apos;ve had in years. Delivered the very next day!&quot;</p>
+                <p className="text-xs text-gray-500 mt-1">— Karthik, Chennai</p>
+              </div>
             </div>
-            <div className="flex items-center gap-6 mt-8 text-sm text-gray-400 animate-fade-in-up animate-delay-400">
-              <span className="flex items-center gap-1.5">
-                <svg className="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                Free Delivery
-              </span>
-              <span className="flex items-center gap-1.5">
-                <svg className="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                Genuine Products
-              </span>
-              <span className="flex items-center gap-1.5">
-                <svg className="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                Warranty Backed
-              </span>
-            </div>
+
           </div>
         </div>
       </section>
