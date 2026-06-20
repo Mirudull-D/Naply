@@ -1,86 +1,106 @@
-import fs from 'fs/promises';
-import path from 'path';
-import { Product } from '@/types';
-
-// Use a local JSON file to act as the database
-const DB_PATH = path.join(process.cwd(), 'local_database.json');
-
-// Initialize DB if it doesn't exist
-async function initDB() {
-  try {
-    await fs.access(DB_PATH);
-  } catch {
-    await fs.writeFile(DB_PATH, JSON.stringify([]), 'utf-8');
-  }
-}
+import { Product, Size } from '@/types';
+import { createClient } from '@/lib/supabase/server';
 
 export async function getProductsFromDB(): Promise<Product[]> {
-  await initDB();
-  const data = await fs.readFile(DB_PATH, 'utf-8');
-  return JSON.parse(data);
+  const supabase = await createClient();
+
+  // We type cast select to any for simplicity here due to complex joins,
+  // but in production you can generate deep types from database.types.ts
+  const { data: mattresses, error } = await supabase
+    .from('mattresses')
+    .select(`
+      *,
+      materials ( name ),
+      product_images ( image_url, is_primary, sort_order ),
+      variants ( id, size_name, length, width, height, price, stock, sku )
+    `)
+    .eq('is_active', true);
+
+  if (error || !mattresses) {
+    console.error('Error fetching products from Supabase:', error);
+    return [];
+  }
+
+  return mattresses.map((m: any) => {
+    // Sort images by sort_order
+    const sortedImages = (m.product_images || []).sort((a: any, b: any) => a.sort_order - b.sort_order);
+    const images = sortedImages.map((img: any) => img.image_url);
+    const primaryImageObj = sortedImages.find((img: any) => img.is_primary) || sortedImages[0];
+    const thumbnail = primaryImageObj ? primaryImageObj.image_url : 'https://placehold.co/400x300?text=No+Image';
+
+    const sizes: Size[] = (m.variants || []).map((v: any) => ({
+      id: v.id,
+      label: v.size_name || 'Standard',
+      dimensions: `${v.length}" × ${v.width}"${v.height ? ` × ${v.height}"` : ''}`,
+      price: Number(v.price),
+      inStock: v.stock > 0
+    }));
+
+    const minPrice = sizes.length > 0 ? Math.min(...sizes.map(s => s.price)) : 0;
+    const materialName = m.materials?.name || 'Foam';
+
+    let category: 'Foam' | 'Coir' | 'Spring' | 'Latex' = 'Foam';
+    const matLower = materialName.toLowerCase();
+    if (matLower.includes('coir')) category = 'Coir';
+    else if (matLower.includes('spring')) category = 'Spring';
+    else if (matLower.includes('latex')) category = 'Latex';
+
+    return {
+      id: m.id,
+      slug: m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      name: m.name,
+      description: m.description || '',
+      shortDescription: m.description ? m.description.substring(0, 100) + '...' : '',
+      category,
+      subCategory: materialName,
+      price: minPrice,
+      images: images.length > 0 ? images : [thumbnail],
+      thumbnail,
+      rating: 5.0, // Mocked rating
+      reviewCount: 0, // Mocked reviews
+      inStock: sizes.some(s => s.inStock),
+      sizes,
+      materials: [materialName],
+      features: [],
+      specifications: {
+        'Warranty': `${m.warranty_years || 0} Years`
+      }
+    };
+  });
 }
 
+// Below are placeholders for other operations.
+// These need to be adapted to Supabase as well.
+
 export async function addProductToDB(product: Product) {
-  await initDB();
-  const products = await getProductsFromDB();
-  products.push(product);
-  await fs.writeFile(DB_PATH, JSON.stringify(products, null, 2), 'utf-8');
+  throw new Error("Not implemented yet");
 }
 
 export async function deleteProductFromDB(productId: string) {
-  await initDB();
-  const products = await getProductsFromDB();
-  const newProducts = products.filter(p => p.id !== productId);
-  await fs.writeFile(DB_PATH, JSON.stringify(newProducts, null, 2), 'utf-8');
+  throw new Error("Not implemented yet");
 }
 
 export async function updateProductInDB(updatedProduct: Product) {
-  await initDB();
-  const products = await getProductsFromDB();
-  const index = products.findIndex(p => p.id === updatedProduct.id);
-  if (index !== -1) {
-    products[index] = updatedProduct;
-    await fs.writeFile(DB_PATH, JSON.stringify(products, null, 2), 'utf-8');
-  }
-}
-
-const ORDERS_DB_PATH = path.join(process.cwd(), 'local_orders.json');
-
-async function initOrdersDB() {
-  try {
-    await fs.access(ORDERS_DB_PATH);
-  } catch {
-    await fs.writeFile(ORDERS_DB_PATH, JSON.stringify([]), 'utf-8');
-  }
+  throw new Error("Not implemented yet");
 }
 
 export async function getOrdersFromDB() {
-  await initOrdersDB();
-  const data = await fs.readFile(ORDERS_DB_PATH, 'utf-8');
-  return JSON.parse(data);
+  const supabase = await createClient();
+  const { data: inquiries, error } = await supabase
+    .from('inquiries')
+    .select('*, inquiry_items(*)');
+  
+  if (error) {
+    console.error('Error fetching orders:', error);
+    return [];
+  }
+  return inquiries;
 }
 
 export async function addOrderToDB(order: any) {
-  await initOrdersDB();
-  const orders = await getOrdersFromDB();
-  const nextIdNumber = orders.length + 1;
-  const formattedId = `ORDER-${String(nextIdNumber).padStart(4, '0')}`;
-
-  orders.push({
-    id: formattedId,
-    createdAt: new Date().toISOString(),
-    status: 'Pending',
-    ...order
-  });
-  await fs.writeFile(ORDERS_DB_PATH, JSON.stringify(orders, null, 2), 'utf-8');
+  throw new Error("Not implemented yet");
 }
 
 export async function updateOrderStatusInDB(orderId: string, status: string) {
-  await initOrdersDB();
-  const orders = await getOrdersFromDB();
-  const index = orders.findIndex((o: any) => o.id === orderId);
-  if (index !== -1) {
-    orders[index].status = status;
-    await fs.writeFile(ORDERS_DB_PATH, JSON.stringify(orders, null, 2), 'utf-8');
-  }
+  throw new Error("Not implemented yet");
 }
