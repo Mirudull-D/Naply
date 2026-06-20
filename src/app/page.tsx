@@ -1,10 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import ProductCard from "@/components/ProductCard";
-import { products, testimonials, categories } from "@/lib/mock-data";
-
-const bestsellers = products.filter((p) => p.badge === "Bestseller");
-const featuredProducts = products.slice(0, 4);
+import { testimonials, categories } from "@/lib/mock-data";
+import { getProductsFromDB } from "@/lib/db";
 
 const trustBadges = [
   {
@@ -44,7 +42,12 @@ const sizeCards = [
   { label: "King", dimensions: '72" × 72"', icon: "👑", desc: "Maximum space for couples" },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const dbProducts = await getProductsFromDB();
+  const products = dbProducts.filter((p) => p.sizes && p.sizes.length > 0);
+  const bestsellers = products.filter((p) => p.badge === "Bestseller");
+  const featuredProducts = products.slice(0, 4);
+
   return (
     <div>
       <section className="relative overflow-hidden bg-[#faf9f8] border-b border-gray-100">
