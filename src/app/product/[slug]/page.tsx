@@ -69,21 +69,21 @@ export default async function ProductDetailPage({
           <div className="max-w-4xl mx-auto">
             
             {/* Top Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-              <div className="flex flex-col items-center justify-center p-6 border border-gray-200 rounded-2xl bg-white hover:border-red-200 hover:shadow-sm transition-all text-center">
-                <div className="w-10 h-10 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-3">
+            <div className="flex flex-wrap justify-center sm:justify-start gap-4 mb-10">
+              <div className="flex flex-col items-center justify-center p-4 w-40 border border-gray-200 rounded-2xl bg-white hover:border-red-200 hover:shadow-sm transition-all text-center">
+                <div className="w-10 h-10 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-2">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
                 </div>
-                <h4 className="font-bold text-gray-900">Custom Size</h4>
-                <p className="text-sm text-gray-500">Available</p>
+                <h4 className="font-bold text-gray-900 text-sm">Custom Size</h4>
+                <p className="text-xs text-gray-500 mt-0.5">Available</p>
               </div>
 
-              <div className="flex flex-col items-center justify-center p-6 border border-gray-200 rounded-2xl bg-white hover:border-red-200 hover:shadow-sm transition-all text-center">
-                <div className="w-10 h-10 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-3">
+              <div className="flex flex-col items-center justify-center p-4 w-40 border border-gray-200 rounded-2xl bg-white hover:border-red-200 hover:shadow-sm transition-all text-center">
+                <div className="w-10 h-10 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-2">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8m-2 2h2m-4 0h2" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4" /></svg>
                 </div>
-                <h4 className="font-bold text-gray-900">Shipping</h4>
-                <p className="text-sm text-gray-500">Immediate</p>
+                <h4 className="font-bold text-gray-900 text-sm">Shipping</h4>
+                <p className="text-xs text-gray-500 mt-0.5">Immediate</p>
               </div>
             </div>
 

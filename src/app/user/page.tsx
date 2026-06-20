@@ -3,42 +3,45 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getUserOrdersAction } from '@/app/actions/orderActions';
+import { useUserStore } from '@/store/userStore';
+import { createClient } from '@/lib/supabase/client';
 
 export default function UserDashboardPage() {
-  const [userName, setUserName] = useState<string | null>(null);
+  const { user, profile, clearUser } = useUserStore();
   const [isClient, setIsClient] = useState(false);
   const [orders, setOrders] = useState<any[]>([]);
+  const supabase = createClient();
 
   useEffect(() => {
     setIsClient(true);
-    const cookies = document.cookie.split(';');
-    const authCookie = cookies.find(c => c.trim().startsWith('auth_user='));
-    if (authCookie) {
-      const name = decodeURIComponent(authCookie.split('=')[1]);
-      setUserName(name);
-      getUserOrdersAction(name).then(setOrders);
-    } else {
-      window.location.href = '/login?redirect=/user';
+    if (user) {
+      // In production, we'd fetch orders based on user.id or email via Supabase
+      const userNameForOrders = profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Valued Customer';
+      getUserOrdersAction(userNameForOrders).then(setOrders);
     }
-  }, []);
+  }, [user, profile]);
 
-  const handleLogout = () => {
-    document.cookie = 'auth_user=; path=/; max-age=0';
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    clearUser();
     window.location.href = '/login';
   };
 
   if (!isClient) return null;
-  if (!userName) return null;
+  if (!user) return null;
+
+  const displayName = profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Valued Customer';
 
   return (
-    <div className="min-h-screen bg-[#fcfcfc] pb-20">
+    <div className="h-full bg-[#fcfcfc]">
       {/* Header Banner */}
       <div className="bg-primary text-white py-12">
         <div className="container-main">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">My Account</h1>
-              <p className="text-primary-100 mt-2 text-lg">Welcome back, {userName}!</p>
+              <p className="text-primary-100 mt-2 text-lg">Hi, {displayName}!</p>
+              <p className="text-white/80 mt-1 text-sm font-medium">{user.email}</p>
             </div>
           </div>
         </div>
@@ -48,7 +51,7 @@ export default function UserDashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-xl border border-gray-200 p-4 sticky top-24 shadow-sm">
+            <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
               <nav className="space-y-1">
                 <a href="#orders" className="flex items-center gap-3 px-4 py-3 bg-primary/5 text-primary rounded-lg font-bold">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>

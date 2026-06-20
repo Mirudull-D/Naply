@@ -22,7 +22,7 @@
         "label": "Single",
         "dimensions": "72x31 x 6",
         "price": 31133,
-        "inStock": false
+        "inStock": true
       },
       {
         "id": "s_1781881956329_1",

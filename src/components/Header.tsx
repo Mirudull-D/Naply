@@ -7,7 +7,6 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useUserStore } from '@/store/userStore';
 import { supabase } from '@/lib/supabase/client';
-
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shopDropdown, setShopDropdown] = useState(false);
@@ -29,7 +28,7 @@ export default function Header() {
     window.location.reload();
   };
 
-  const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
+  const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Account';
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -160,9 +159,15 @@ export default function Header() {
             </Link>
             {isClient && user ? (
               <div className="hidden md:flex items-center gap-3">
-                <Link href="/user" className="text-sm font-semibold text-gray-700 hover:text-primary transition-colors flex items-center gap-1">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                  Hi, {displayName}
+                <Link href="/user" className="flex items-center gap-2 px-3 py-1.5 hover:bg-primary-dark bg-primary text-white rounded-full transition-all shadow-sm border border-primary-light/30 group" title={`Go to Dashboard`}>
+                  <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-primary overflow-hidden shadow-inner group-hover:scale-105 transition-transform">
+                    {user.user_metadata?.avatar_url || user.user_metadata?.picture ? (
+                      <img src={user.user_metadata.avatar_url || user.user_metadata.picture} alt="User" className="w-full h-full object-cover" />
+                    ) : (
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                    )}
+                  </div>
+                  <span className="text-sm font-bold truncate max-w-[120px] pr-1">Hi, {displayName.split(' ')[0]}</span>
                 </Link>
                 <button onClick={handleLogout} className="text-xs text-gray-500 hover:text-red-600 transition-colors">
                   Logout

@@ -48,6 +48,16 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  // Strict Admin Protection
+  if (user && request.nextUrl.pathname.startsWith('/admin')) {
+    // Only allow admin@gmail.com to access the admin panel
+    if (user.email !== 'admin@gmail.com') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/' // Redirect normal users to home page
+      return NextResponse.redirect(url)
+    }
+  }
+
   // Prevent logged-in users from accessing the login page
   if (user && request.nextUrl.pathname.startsWith('/login')) {
     const url = request.nextUrl.clone()

@@ -11,41 +11,90 @@ interface SizeSelectorModalProps {
   onClose: () => void;
 }
 
+const ALL_SIZES = ['Single', 'Double', 'Queen', 'King', 'Custom Size'];
+const ALL_HEIGHTS = ['4', '5', '6', '8', '10'];
+
 export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSelectorModalProps) {
   const { addItem } = useCart();
   const router = useRouter();
   const discount = product.discount ?? 0;
 
-  const activeSizes = product.sizes?.filter((s) => s.inStock !== false) || [];
-  const availableBedSizes = Array.from(new Set(activeSizes.map((s) => s.label)));
+  const variants = product.sizes || [];
+  
+  // Parse variants to extract dim and height
+  const parsedVariants = variants.map(v => {
+    // Expected format: "72x30 x 6" or "72x30"
+    const parts = v.dimensions.split(' x ');
+    let dim = parts[0];
+    let h = parts.length > 1 ? parts[1].replace(/["inch ]/g, '') : '';
+    
+    // Also try to handle format "72 × 30 × 6"
+    if (v.dimensions.includes('×')) {
+      const xParts = v.dimensions.split('×').map(s => s.trim().replace(/"/g, ''));
+      if (xParts.length >= 2) {
+        dim = `${xParts[0]}x${xParts[1]}`;
+        h = xParts[2] || '';
+      }
+    }
+
+    return { ...v, dim, h };
+  });
+
+  const availableSizes = Array.from(new Set(parsedVariants.filter(v => v.inStock !== false).map(v => v.label)));
 
   const [bedSize, setBedSize] = useState<string>('');
-  const [selectedVariant, setSelectedVariant] = useState<Size | null>(null);
+  const [height, setHeight] = useState<string>('');
+  const [dimension, setDimension] = useState<string>('');
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
 
-  // Initialize selection when opened or available sizes change
+  // Initialize
   useEffect(() => {
-    if (isOpen && availableBedSizes.length > 0) {
+    if (isOpen && parsedVariants.length > 0) {
       setIsAdded(false);
-      const initialBedSize = availableBedSizes[0];
-      setBedSize(initialBedSize);
       
-      const variantsForSize = activeSizes.filter(s => s.label === initialBedSize);
-      setSelectedVariant(variantsForSize.length > 0 ? variantsForSize[0] : null);
+      const firstAvailable = parsedVariants.find(v => v.inStock !== false);
+      if (firstAvailable) {
+        setBedSize(firstAvailable.label);
+        setHeight(firstAvailable.h);
+        setDimension(firstAvailable.dim);
+      }
       setQuantity(1);
     }
   }, [isOpen]);
 
-  // When bedSize changes, select the first available variant for that size
+  // Handle Size Selection Change
   useEffect(() => {
     if (bedSize) {
-      const variantsForSize = activeSizes.filter(s => s.label === bedSize);
-      if (variantsForSize.length > 0 && !variantsForSize.find(v => v.id === selectedVariant?.id)) {
-        setSelectedVariant(variantsForSize[0]);
+      const variantsForSize = parsedVariants.filter(v => v.label === bedSize && v.inStock !== false);
+      if (variantsForSize.length > 0) {
+        // Try to keep same height if available
+        const hasSameHeight = variantsForSize.some(v => v.h === height);
+        const newHeight = hasSameHeight ? height : variantsForSize[0].h;
+        setHeight(newHeight);
+        
+        // Try to keep same dimension if available
+        const variantsForHeight = variantsForSize.filter(v => v.h === newHeight);
+        const hasSameDim = variantsForHeight.some(v => v.dim === dimension);
+        if (!hasSameDim && variantsForHeight.length > 0) {
+          setDimension(variantsForHeight[0].dim);
+        }
       }
     }
-  }, [bedSize, activeSizes]);
+  }, [bedSize]);
+
+  // Handle Height Selection Change
+  useEffect(() => {
+    if (bedSize && height) {
+      const variantsForHeight = parsedVariants.filter(v => v.label === bedSize && v.h === height && v.inStock !== false);
+      if (variantsForHeight.length > 0) {
+        const hasSameDim = variantsForHeight.some(v => v.dim === dimension);
+        if (!hasSameDim) {
+          setDimension(variantsForHeight[0].dim);
+        }
+      }
+    }
+  }, [height]);
 
   const handleBackdropClick = useCallback((e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onClose();
@@ -53,31 +102,29 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
 
   if (!isOpen) return null;
 
-  if (activeSizes.length === 0) {
-    return (
-      <div
-        style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backgroundColor: 'rgba(0,0,0,0.5)' }}
-        onClick={handleBackdropClick}
-      >
-        <div style={{ backgroundColor: 'white', borderRadius: '24px', padding: '24px', position: 'relative' }}>
-          <p className="text-center text-gray-500 font-medium">No available sizes for this product.</p>
-          <button onClick={onClose} className="mt-4 w-full bg-gray-100 py-2 rounded-xl text-gray-800 font-bold">Close</button>
-        </div>
-      </div>
-    );
-  }
-
-  const variantsForSelectedSize = activeSizes.filter(s => s.label === bedSize);
+  // Compute available heights for selected size
+  const variantsForSize = parsedVariants.filter(v => v.label === bedSize && v.inStock !== false);
+  const availableHeightsForSize = Array.from(new Set(variantsForSize.map(v => v.h))).filter(Boolean);
   
-  // Calculate final price based on selected variant and quantity
+  // Compute available dimensions for selected size & height
+  const variantsForSizeAndHeight = variantsForSize.filter(v => v.h === height);
+  const availableDims = Array.from(new Set(variantsForSizeAndHeight.map(v => v.dim))).filter(Boolean);
+
+  const selectedVariant = parsedVariants.find(v => v.label === bedSize && v.h === height && v.dim === dimension);
+
   const rawPrice = selectedVariant ? selectedVariant.price * quantity : 0;
   const discountedPrice = discount > 0 ? rawPrice - (rawPrice * discount / 100) : rawPrice;
-  const originalPrice = rawPrice;
 
   const handleAddToCart = () => {
     if (!selectedVariant) return;
-    addItem(product, selectedVariant, quantity);
+    addItem(product, selectedVariant as Size, quantity);
     setIsAdded(true);
+  };
+
+  const handleBuyNow = () => {
+    if (!selectedVariant) return;
+    addItem(product, selectedVariant as Size, quantity);
+    router.push('/cart');
   };
 
   if (isAdded && selectedVariant) {
@@ -92,12 +139,12 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
           </div>
           <h3 className="text-2xl font-black text-gray-900 mb-2">Added to Cart!</h3>
           <p className="text-gray-500 font-medium mb-6">
-            <span className="font-bold text-gray-800">{quantity}x</span> {product.name} ({selectedVariant.label}, {selectedVariant.dimensions.replace(' x ', ' × ')}) has been successfully added to your cart.
+            <span className="font-bold text-gray-800">{quantity}x</span> {product.name} ({selectedVariant.label}, {selectedVariant.dimensions}) has been successfully added to your cart.
           </p>
           <div className="space-y-3">
             <button
               onClick={() => { router.push('/cart'); }}
-              className="w-full bg-[#dc2626] hover:bg-red-700 text-white shadow-lg shadow-red-200 hover:shadow-red-300 font-bold py-3.5 px-4 rounded-xl transition-all active:scale-95"
+              className="w-full bg-[#da2128] hover:bg-red-700 text-white shadow-lg shadow-red-200 font-bold py-3.5 px-4 rounded-xl transition-all active:scale-95"
             >
               View Cart & Checkout
             </button>
@@ -113,123 +160,175 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
     );
   }
 
+  // Find which sizes and heights actually exist across the whole product
+  const productHasSize = (s: string) => parsedVariants.some(v => v.label === s && v.inStock !== false);
+  const productHasHeightForSize = (h: string) => variantsForSize.some(v => v.h === h);
+
+  // Use dynamic arrays for the UI if we don't want to show literally everything, 
+  // but user requested to list all options and dim unavailable ones.
+  // We'll show all ALL_SIZES and ALL_HEIGHTS but dim the ones not available.
+
   return (
     <div
       style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backgroundColor: 'rgba(0,0,0,0.5)' }}
       onClick={handleBackdropClick}
     >
       <div 
-        style={{ backgroundColor: 'white', borderRadius: '24px', width: '100%', maxWidth: '460px', maxHeight: '95vh', overflowY: 'auto', padding: '24px', position: 'relative' }}
+        style={{ backgroundColor: 'white', borderRadius: '16px', width: '100%', maxWidth: '500px', maxHeight: '95vh', overflowY: 'auto', padding: '24px', position: 'relative' }}
         className="shadow-2xl scrollbar-hide"
       >
-        {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-1.5 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900"
+          className="absolute top-4 right-4 p-1 hover:bg-gray-100 rounded-md transition-colors text-gray-600"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
 
-        <div className="space-y-6">
-          {/* Bed Size Category Section */}
+        <div className="space-y-6 pt-2">
+          
+          {/* Size Section */}
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-3">Bed Size</label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {availableBedSizes.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setBedSize(s)}
-                  className={`px-4 py-3 text-sm font-semibold rounded-[12px] border-2 transition-all text-center ${
-                    bedSize === s
-                      ? 'border-[#dc2626] bg-red-50 text-red-700 shadow-sm'
-                      : 'border-transparent bg-[#f8f9fa] text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                  }`}
+            <label className="block text-sm font-bold text-gray-800 mb-3">Size</label>
+            <div className="flex flex-wrap gap-2">
+              {ALL_SIZES.map((s) => {
+                const isAvailable = productHasSize(s);
+                return (
+                  <button
+                    key={s}
+                    disabled={!isAvailable}
+                    onClick={() => setBedSize(s)}
+                    className={`px-4 py-2 text-sm font-medium rounded-lg border transition-all flex-grow sm:flex-grow-0 text-center
+                      ${bedSize === s 
+                        ? 'border-[#da2128] text-[#da2128] bg-white' 
+                        : isAvailable 
+                          ? 'border-transparent bg-gray-50 text-gray-700 hover:bg-gray-100' 
+                          : 'border-transparent bg-gray-50 text-gray-300 opacity-60 cursor-not-allowed'
+                      }
+                    `}
+                  >
+                    {s}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Height Section */}
+          <div>
+            <label className="block text-sm font-bold text-gray-800 mb-3">Height (inch)</label>
+            <div className="flex flex-wrap gap-2">
+              {ALL_HEIGHTS.map((h) => {
+                const isAvailable = productHasHeightForSize(h);
+                return (
+                  <button
+                    key={h}
+                    disabled={!isAvailable}
+                    onClick={() => setHeight(h)}
+                    className={`px-8 py-2 text-sm font-medium rounded-lg border transition-all flex-grow sm:flex-grow-0 text-center
+                      ${height === h 
+                        ? 'border-[#da2128] text-[#da2128] bg-white' 
+                        : isAvailable 
+                          ? 'border-transparent bg-gray-50 text-gray-700 hover:bg-gray-100' 
+                          : 'border-transparent bg-gray-50 text-gray-300 opacity-60 cursor-not-allowed'
+                      }
+                    `}
+                  >
+                    {h}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Dimension and Quantity Section */}
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label className="block text-sm font-bold text-gray-800 mb-3">Dimension (inch)</label>
+              <div className="relative">
+                <select
+                  value={dimension}
+                  onChange={(e) => setDimension(e.target.value)}
+                  disabled={availableDims.length === 0}
+                  className="w-full appearance-none bg-gray-50 border-none rounded-lg px-4 py-3 text-sm font-medium text-gray-700 outline-none focus:ring-1 focus:ring-[#da2128] disabled:opacity-60"
                 >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Exact Dimension Variant Section */}
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-3">Exact Dimension (inch)</label>
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-2 scrollbar-hide">
-              {variantsForSelectedSize.map((variant) => (
-                <button
-                  key={variant.id}
-                  onClick={() => setSelectedVariant(variant)}
-                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all ${
-                    selectedVariant?.id === variant.id
-                      ? 'border-[#dc2626] bg-red-50 text-red-700 shadow-sm'
-                      : 'border-gray-100 bg-white text-gray-600 hover:border-gray-200 hover:bg-gray-50'
-                  }`}
-                >
-                  <span className="font-bold">{variant.dimensions.replace(' x ', ' × ')}</span>
-                  <span className={`text-sm font-bold ${selectedVariant?.id === variant.id ? 'text-red-700' : 'text-gray-900'}`}>
-                    ₹{variant.price.toLocaleString('en-IN')}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Quantity Section */}
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-3">Quantity</label>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setQuantity(q => Math.max(1, q - 1))}
-                className="w-12 h-12 rounded-xl border-2 border-gray-100 flex items-center justify-center hover:bg-gray-50 hover:border-gray-200 active:scale-95 transition-all text-gray-600 font-bold"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M20 12H4" /></svg>
-              </button>
-              <div className="flex-1 h-12 flex items-center justify-center bg-gray-50 rounded-xl font-extrabold text-xl text-gray-900 border border-gray-100 shadow-inner">
-                {quantity}
-              </div>
-              <button
-                type="button"
-                onClick={() => setQuantity(q => Math.min(10, q + 1))}
-                className="w-12 h-12 rounded-xl border-2 border-gray-100 flex items-center justify-center hover:bg-gray-50 hover:border-gray-200 active:scale-95 transition-all text-gray-600 font-bold"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
-              </button>
-            </div>
-          </div>
-
-          {/* Divider */}
-          <div className="h-px bg-gray-100 my-2" />
-
-          {/* Total Price & Add to Cart */}
-          <div className="space-y-4">
-            <div className="flex items-end justify-between px-2">
-              <div className="text-sm font-bold text-gray-500 uppercase tracking-wide">Total Price</div>
-              <div className="text-right">
-                {discount > 0 && (
-                  <div className="text-sm text-gray-400 line-through decoration-2 font-semibold">
-                    ₹{originalPrice.toLocaleString('en-IN')}
-                  </div>
-                )}
-                <div className="text-3xl font-extrabold text-gray-900 tracking-tight">
-                  ₹{discountedPrice.toLocaleString('en-IN')}
+                  {availableDims.length > 0 ? (
+                    availableDims.map(dim => (
+                      <option key={dim} value={dim}>{dim}</option>
+                    ))
+                  ) : (
+                    <option value="">Not Available</option>
+                  )}
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                 </div>
               </div>
             </div>
 
-            <div className="pt-2">
+            <div className="w-32">
+              <label className="block text-sm font-bold text-gray-800 mb-3">Quantity</label>
+              <div className="flex items-center justify-between bg-gray-50 rounded-lg px-2 py-2">
+                <button
+                  type="button"
+                  onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                  className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-gray-900 transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" /></svg>
+                </button>
+                <span className="font-semibold text-gray-900">{quantity}</span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity(q => Math.min(10, q + 1))}
+                  className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-gray-900 transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Pricing and Action Buttons */}
+          <div className="pt-6">
+            <div className="mb-4">
+              <div className="flex items-end gap-3">
+                <span className="text-2xl font-black text-gray-900">₹{discountedPrice.toLocaleString('en-IN')}.00</span>
+                {discount > 0 && (
+                  <>
+                    <span className="text-sm font-semibold text-gray-400 line-through mb-1">MRP ₹{originalPrice.toLocaleString('en-IN')}.00</span>
+                    <span className="text-sm font-semibold text-[#da2128] mb-1">({discount}% Off)</span>
+                  </>
+                )}
+              </div>
+              <p className="text-xs text-gray-400 mt-1">(Inclusive of all Taxes)</p>
+            </div>
+
+            <div className="flex gap-3">
               <button
                 onClick={handleAddToCart}
                 disabled={!selectedVariant}
-                className="w-full bg-[#dc2626] hover:bg-red-700 text-white shadow-lg shadow-red-200 hover:shadow-red-300 font-bold py-4 px-4 rounded-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
+                className="flex-1 bg-white border border-[#da2128] text-[#da2128] hover:bg-red-50 font-bold py-3 px-4 rounded-full transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
-                Add to Cart
+                Add To Cart
+              </button>
+              <button
+                onClick={handleBuyNow}
+                disabled={!selectedVariant}
+                className="flex-[1.5] bg-[#da2128] hover:bg-red-700 text-white shadow-md shadow-red-200 font-bold py-3 px-4 rounded-full transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                Buy Now
+              </button>
+              <button 
+                onClick={handleBuyNow}
+                disabled={!selectedVariant}
+                className="w-12 h-12 bg-[#da2128] hover:bg-red-700 text-white shadow-md rounded-full flex items-center justify-center flex-shrink-0 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
               </button>
             </div>
           </div>
+
         </div>
       </div>
     </div>
