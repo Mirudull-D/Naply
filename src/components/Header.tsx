@@ -15,7 +15,22 @@ export default function Header() {
   const { totalItems: wishlistTotal } = useWishlist();
   
   const [isClient, setIsClient] = useState(false);
-  useEffect(() => setIsClient(true), []);
+  const [userName, setUserName] = useState<string | null>(null);
+
+  useEffect(() => {
+    setIsClient(true);
+    const cookies = document.cookie.split(';');
+    const authCookie = cookies.find(c => c.trim().startsWith('auth_user='));
+    if (authCookie) {
+      setUserName(decodeURIComponent(authCookie.split('=')[1]));
+    }
+  }, []);
+
+  const handleLogout = () => {
+    document.cookie = 'auth_user=; path=/; max-age=0';
+    setUserName(null);
+    window.location.reload();
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -42,9 +57,13 @@ export default function Header() {
         <div className="flex items-center justify-between h-16 md:h-20">
           <Link href="/" className="flex items-center gap-2">
             
-            <div className="font-playfair flex gap-1">
-              <span className="text-xl md:text-2xl font-black text-primary-dark tracking-tight">Palani</span>
-              <span className="text-xl md:text-2xl font-bold text-primary tracking-tight">Bed House</span>
+            <div className="flex flex-col items-start justify-center">
+              <span className="font-playfair text-2xl md:text-3xl font-black text-primary-dark leading-none tracking-tight">
+                Palani
+              </span>
+              <span className="text-[0.65rem] md:text-xs font-bold text-gray-500 tracking-[0.2em] uppercase leading-none mt-1">
+                Bed House
+              </span>
             </div>
           </Link>
 
@@ -83,7 +102,15 @@ export default function Header() {
           <div className="flex items-center gap-2 md:gap-3">
             {/* Animated Search Bar */}
             <div className="flex items-center">
-              <div className={`overflow-hidden transition-all duration-500 ease-in-out flex items-center ${searchOpen ? 'w-[140px] sm:w-48 md:w-64 opacity-100 mr-1 sm:mr-2' : 'w-0 opacity-0 mr-0'}`}>
+              <form 
+                className={`overflow-hidden transition-all duration-500 ease-in-out flex items-center ${searchOpen ? 'w-[140px] sm:w-48 md:w-64 opacity-100 mr-1 sm:mr-2' : 'w-0 opacity-0 mr-0'}`}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (searchQuery.trim()) {
+                    window.location.href = `/products?search=${encodeURIComponent(searchQuery.trim())}`;
+                  }
+                }}
+              >
                 <input
                   type="text"
                   placeholder="Search..."
@@ -91,9 +118,15 @@ export default function Header() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full bg-gray-100 text-sm text-gray-900 rounded-full px-4 py-2 border-none focus:ring-2 focus:ring-primary outline-none transition-shadow"
                 />
-              </div>
+              </form>
               <button
-                onClick={() => setSearchOpen(!searchOpen)}
+                onClick={() => {
+                  if (searchOpen && searchQuery.trim()) {
+                    window.location.href = `/products?search=${encodeURIComponent(searchQuery.trim())}`;
+                  } else {
+                    setSearchOpen(!searchOpen);
+                  }
+                }}
                 className={`p-2 rounded-full transition-colors ${searchOpen ? 'text-primary bg-red-50' : 'text-gray-700 hover:bg-gray-100'}`}
                 aria-label="Search"
               >
@@ -126,13 +159,22 @@ export default function Header() {
                 </span>
               )}
             </Link>
-            <Link
-              href="/login"
-              className="hidden md:inline-flex items-center gap-2 border-2 border-primary text-primary px-5 py-2 rounded-lg font-semibold hover:bg-primary hover:text-white transition-all text-sm"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-              Login
-            </Link>
+            {isClient && userName ? (
+              <div className="hidden md:flex items-center gap-3">
+                <Link href="/user" className="text-sm font-semibold text-gray-700 hover:text-primary transition-colors flex items-center gap-1">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                  Hi, {userName}
+                </Link>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="hidden md:inline-flex items-center gap-2 border-2 border-primary text-primary px-5 py-2 rounded-lg font-semibold hover:bg-primary hover:text-white transition-all text-sm"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                Login
+              </Link>
+            )}
             <button
               className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
               onClick={() => setMobileOpen(!mobileOpen)}

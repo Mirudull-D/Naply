@@ -1,12 +1,15 @@
 import Link from 'next/link';
-import { getProductsFromDB } from '@/lib/db';
+import { getProductsFromDB, getOrdersFromDB } from '@/lib/db';
+import StatusDropdown from '@/components/StatusDropdown';
 
 export default async function AdminDashboard() {
   const products = await getProductsFromDB();
+  const orders = await getOrdersFromDB();
   
   const totalProducts = products.length;
   const totalVariants = products.reduce((acc, p) => acc + (p.sizes?.length || 0), 0);
   const activeCategories = new Set(products.map(p => p.category)).size;
+  const totalOrders = orders.length;
 
   return (
     <div>
@@ -15,7 +18,7 @@ export default async function AdminDashboard() {
         <p className="text-sm text-gray-500 mt-1">Welcome back. Here is what is happening with your store today.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 mb-8">
         {/* Stat Card 1 */}
         <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 rounded-2xl p-6 border border-orange-100 shadow-sm relative overflow-hidden group">
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-orange-500/10 rounded-full group-hover:scale-150 transition-transform duration-500 ease-out"></div>
@@ -57,6 +60,20 @@ export default async function AdminDashboard() {
             </div>
           </div>
         </div>
+
+        {/* Stat Card 4 */}
+        <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-2xl p-6 border border-purple-100 shadow-sm relative overflow-hidden group">
+          <div className="absolute -right-6 -top-6 w-24 h-24 bg-purple-500/10 rounded-full group-hover:scale-150 transition-transform duration-500 ease-out"></div>
+          <div className="flex justify-between items-start relative z-10">
+            <div>
+              <p className="text-sm font-medium text-purple-800/70 mb-1">Total Orders</p>
+              <h3 className="text-3xl font-bold text-purple-900">{totalOrders}</h3>
+            </div>
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm text-purple-500">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -83,6 +100,48 @@ export default async function AdminDashboard() {
               <p className="text-sm text-gray-500">View and edit existing products</p>
             </div>
           </Link>
+        </div>
+      </div>
+
+      <div className="mt-8 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+          <h3 className="font-semibold text-gray-900">Recent WhatsApp Orders</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 text-gray-500 text-sm font-semibold border-b border-gray-100">
+                <th className="px-6 py-4">Order ID</th>
+                <th className="px-6 py-4">Customer</th>
+                <th className="px-6 py-4">Date</th>
+                <th className="px-6 py-4">Items</th>
+                <th className="px-6 py-4">Total</th>
+                <th className="px-6 py-4">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {orders.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
+                    No orders have been placed yet.
+                  </td>
+                </tr>
+              ) : (
+                [...orders].reverse().slice(0, 5).map((order: any) => (
+                  <tr key={order.id} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="px-6 py-4 font-medium text-gray-900 text-sm">{order.id}</td>
+                    <td className="px-6 py-4 text-gray-600 text-sm">{order.customerName}</td>
+                    <td className="px-6 py-4 text-gray-500 text-sm">{new Date(order.createdAt).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 text-gray-600 text-sm">{order.items?.length || 0} items</td>
+                    <td className="px-6 py-4 font-bold text-gray-900 text-sm">₹{order.totalAmount?.toLocaleString('en-IN')}</td>
+                    <td className="px-6 py-4">
+                      <StatusDropdown orderId={order.id} currentStatus={order.status} />
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

@@ -25,9 +25,17 @@ export default async function ProductsPage({
   const categoryFilter = typeof params.category === "string" ? params.category : null;
   const materialFilter = typeof params.material === "string" ? params.material : null;
   const sort = typeof params.sort === "string" ? params.sort : "featured";
+  const searchQuery = typeof params.search === "string" ? params.search : null;
 
   const dbProducts = await getProductsFromDB();
   let filtered = dbProducts.filter((p) => p.sizes && p.sizes.length > 0);
+
+  if (searchQuery) {
+    filtered = filtered.filter(
+      (p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+             p.description.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }
 
   if (categoryFilter) {
     filtered = filtered.filter(
