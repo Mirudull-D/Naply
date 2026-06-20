@@ -43,3 +43,44 @@ export async function updateProductInDB(updatedProduct: Product) {
     await fs.writeFile(DB_PATH, JSON.stringify(products, null, 2), 'utf-8');
   }
 }
+
+const ORDERS_DB_PATH = path.join(process.cwd(), 'local_orders.json');
+
+async function initOrdersDB() {
+  try {
+    await fs.access(ORDERS_DB_PATH);
+  } catch {
+    await fs.writeFile(ORDERS_DB_PATH, JSON.stringify([]), 'utf-8');
+  }
+}
+
+export async function getOrdersFromDB() {
+  await initOrdersDB();
+  const data = await fs.readFile(ORDERS_DB_PATH, 'utf-8');
+  return JSON.parse(data);
+}
+
+export async function addOrderToDB(order: any) {
+  await initOrdersDB();
+  const orders = await getOrdersFromDB();
+  const nextIdNumber = orders.length + 1;
+  const formattedId = `ORDER-${String(nextIdNumber).padStart(4, '0')}`;
+
+  orders.push({
+    id: formattedId,
+    createdAt: new Date().toISOString(),
+    status: 'Pending',
+    ...order
+  });
+  await fs.writeFile(ORDERS_DB_PATH, JSON.stringify(orders, null, 2), 'utf-8');
+}
+
+export async function updateOrderStatusInDB(orderId: string, status: string) {
+  await initOrdersDB();
+  const orders = await getOrdersFromDB();
+  const index = orders.findIndex((o: any) => o.id === orderId);
+  if (index !== -1) {
+    orders[index].status = status;
+    await fs.writeFile(ORDERS_DB_PATH, JSON.stringify(orders, null, 2), 'utf-8');
+  }
+}
