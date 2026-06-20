@@ -128,9 +128,72 @@ export default function CartPage() {
                   <span className="text-primary">₹{totalPrice.toLocaleString('en-IN')}</span>
                 </div>
               </div>
-              <button className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-2">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-                Proceed to Checkout
+              <button 
+                onClick={() => {
+                  const cookies = document.cookie.split(';');
+                  const authCookie = cookies.find(c => c.trim().startsWith('auth_user='));
+                  let userName = '';
+                  if (authCookie) {
+                    userName = decodeURIComponent(authCookie.split('=')[1]);
+                  }
+                  
+                  if (!userName) {
+                    window.location.href = '/login?redirect=/cart';
+                    return;
+                  }
+
+                  const phoneNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '917904199050';
+                  let message = `*New Order Inquiry* 🛏️\n*Customer:* ${userName}\n\n*Items:*\n\n`;
+                  
+                  const orderItems = items.map((item, index) => {
+                    const parts = item.selectedSize.dimensions.split(' x ');
+                    const dims = parts[0];
+                    const height = parts[1] || '';
+                    const firmness = item.product.specifications?.Firmness || item.product.specifications?.['Comfort Level'];
+                    
+                    message += `*${index + 1}. ${item.product.name}*\n`;
+                    message += `• Category: ${item.product.category}\n`;
+                    message += `• Size: ${item.selectedSize.label}\n`;
+                    message += `• Dimensions: ${dims}\n`;
+                    if (height) message += `• Height: ${height} inch\n`;
+                    if (firmness) message += `• Firmness: ${firmness}\n`;
+                    message += `• Quantity: ${item.quantity}\n`;
+                    message += `• *Subtotal:* ₹${(item.selectedSize.price * item.quantity).toLocaleString('en-IN')}\n\n`;
+                    
+                    return {
+                      productId: item.product.id,
+                      productName: item.product.name,
+                      sizeLabel: item.selectedSize.label,
+                      dimensions: item.selectedSize.dimensions,
+                      quantity: item.quantity,
+                      price: item.selectedSize.price
+                    };
+                  });
+                  
+                  message += `*Total Amount:* ₹${totalPrice.toLocaleString('en-IN')}\n\nPlease let me know the delivery details and next steps!`;
+                  
+                  const orderData = {
+                    customerName: userName,
+                    items: orderItems,
+                    totalAmount: totalPrice,
+                    method: 'WhatsApp'
+                  };
+                  
+                  import('@/app/actions/orderActions').then(({ placeOrderAction }) => {
+                    placeOrderAction(orderData).then(() => {
+                      clearCart(); // Optional: clear cart after ordering? Actually let's leave it up to the user. Wait, clearCart is good.
+                      clearCart();
+                      const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+                      window.open(whatsappUrl, '_blank');
+                    });
+                  });
+                }}
+                className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-3.5 px-6 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg shadow-green-200"
+              >
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.031 0C5.385 0 0 5.385 0 12.031c0 2.128.552 4.195 1.6 6.02L.031 24l6.108-1.597c1.764.954 3.754 1.458 5.892 1.458 6.646 0 12.031-5.385 12.031-12.031C24 5.385 18.677 0 12.031 0zm0 21.854c-1.802 0-3.568-.485-5.114-1.403l-.367-.217-3.794.994.994-3.794-.217-.367C2.569 15.539 2.083 13.785 2.083 12.031c0-5.498 4.475-9.972 9.948-9.972 5.497 0 9.947 4.474 9.947 9.972s-4.45 9.823-9.947 9.823zm5.45-7.447c-.299-.15-1.765-.87-2.036-.97-.272-.1-.47-.15-.668.15-.2.299-.77 1-.944 1.2-.175.2-.349.225-.648.075-.299-.15-1.26-.464-2.4-1.485-.888-.795-1.487-1.776-1.663-2.075-.175-.3 0-.462.15-.61.135-.135.299-.35.45-.525.15-.174.2-.299.299-.499.1-.2.05-.375-.025-.525-.075-.15-.668-1.611-.914-2.204-.239-.58-.484-.502-.668-.511-.174-.01-.375-.01-.575-.01-.2 0-.525.075-.8.375-.275.3-1.05 1.025-1.05 2.5s1.074 2.898 1.224 3.098c.15.2 2.112 3.22 5.114 4.516.715.309 1.272.493 1.706.63.722.228 1.38.196 1.897.119.58-.087 1.765-.722 2.014-1.42.249-.698.249-1.298.174-1.42-.075-.123-.274-.198-.574-.348z" />
+                </svg>
+                Order via WhatsApp
               </button>
               <p className="text-xs text-gray-500 text-center mt-3">
                 Free delivery across Tamil Nadu. Pay on delivery available.

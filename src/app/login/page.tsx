@@ -20,30 +20,30 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+          <form className="space-y-4" onSubmit={(e) => {
+            e.preventDefault();
+            const nameInput = (document.getElementById('name') as HTMLInputElement)?.value;
+            const emailInput = (document.getElementById('email') as HTMLInputElement).value;
+            const userName = isLogin ? emailInput.split('@')[0] : (nameInput || 'Valued Customer');
+            
+            document.cookie = `auth_user=${encodeURIComponent(userName)}; path=/; max-age=86400`;
+            const redirectUrl = new URLSearchParams(window.location.search).get('redirect') || '/';
+            window.location.href = redirectUrl;
+          }}>
             {!isLogin && (
               <div>
                 <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-                <input type="text" id="name" className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" placeholder="Your name" />
+                <input type="text" id="name" required={!isLogin} className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" placeholder="Your name" />
               </div>
             )}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input type="email" id="email" className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" placeholder="your@email.com" />
+              <input type="email" id="email" required defaultValue="demo@palanibedhouse.com" className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" placeholder="your@email.com" />
             </div>
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-              <input type="password" id="password" className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" placeholder="••••••••" />
+              <input type="password" id="password" required defaultValue="password123" className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" placeholder="••••••••" />
             </div>
-            {isLogin && (
-              <div className="flex items-center justify-between text-sm">
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" className="rounded border-gray-300 text-primary focus:ring-primary" />
-                  <span className="text-gray-600">Remember me</span>
-                </label>
-                <a href="#" className="text-primary hover:text-primary-dark">Forgot password?</a>
-              </div>
-            )}
             <button type="submit" className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3 px-6 rounded-xl transition-colors">
               {isLogin ? 'Sign In' : 'Create Account'}
             </button>
