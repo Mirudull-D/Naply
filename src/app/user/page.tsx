@@ -114,15 +114,30 @@ export default function UserDashboardPage() {
                         </div>
                       </div>
                       <div className="space-y-3">
-                        {order.items?.map((item: any, i: number) => (
-                          <div key={i} className="flex justify-between text-sm">
-                            <div className="flex gap-2">
-                              <span className="font-medium text-gray-900">{item.quantity}x</span>
-                              <span className="text-gray-600">{item.productName} ({item.sizeLabel})</span>
+                        {order.items?.map((item: any, i: number) => {
+                          const parts = item.dimensions?.split(' x ') || [];
+                          const dims = parts[0] || item.dimensions;
+                          const height = parts[1] ? ` x ${parts[1]} inch` : '';
+                          return (
+                            <div key={i} className="flex justify-between items-start text-sm bg-gray-50 p-3 rounded-lg border border-gray-100">
+                              <div className="flex gap-3">
+                                <span className="font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md h-fit">{item.quantity}x</span>
+                                <div>
+                                  <p className="font-bold text-gray-900">{item.productName}</p>
+                                  <p className="text-gray-500 text-xs mt-0.5">
+                                    {item.sizeLabel} • {dims}{height}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <span className="font-bold text-gray-900">₹{(item.price * item.quantity).toLocaleString('en-IN')}</span>
+                                {item.quantity > 1 && (
+                                  <p className="text-gray-400 text-xs mt-0.5">₹{item.price.toLocaleString('en-IN')} each</p>
+                                )}
+                              </div>
                             </div>
-                            <span className="font-medium text-gray-900">₹{(item.price * item.quantity).toLocaleString('en-IN')}</span>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   ))}

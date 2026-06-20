@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { type Product, type Size } from '@/types';
 import { useCart } from '@/context/CartContext';
 
@@ -12,6 +13,7 @@ interface SizeSelectorModalProps {
 
 export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSelectorModalProps) {
   const { addItem } = useCart();
+  const router = useRouter();
   const discount = product.discount ?? 0;
 
   const activeSizes = product.sizes?.filter((s) => s.inStock !== false) || [];
@@ -20,10 +22,12 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   const [bedSize, setBedSize] = useState<string>('');
   const [selectedVariant, setSelectedVariant] = useState<Size | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [isAdded, setIsAdded] = useState(false);
 
   // Initialize selection when opened or available sizes change
   useEffect(() => {
     if (isOpen && availableBedSizes.length > 0) {
+      setIsAdded(false);
       const initialBedSize = availableBedSizes[0];
       setBedSize(initialBedSize);
       
@@ -73,16 +77,41 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   const handleAddToCart = () => {
     if (!selectedVariant) return;
     addItem(product, selectedVariant, quantity);
-    onClose();
-    alert(`${product.name} (${selectedVariant.label}, ${selectedVariant.dimensions}) x ${quantity} added to cart!`);
+    setIsAdded(true);
   };
 
-  const handleBuyNow = () => {
-    if (!selectedVariant) return;
-    addItem(product, selectedVariant, quantity);
-    onClose();
-    window.location.href = '/cart';
-  };
+  if (isAdded && selectedVariant) {
+    return (
+      <div
+        style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', backgroundColor: 'rgba(0,0,0,0.5)' }}
+        onClick={handleBackdropClick}
+      >
+        <div style={{ backgroundColor: 'white', borderRadius: '24px', width: '100%', maxWidth: '400px', padding: '32px', position: 'relative', textAlign: 'center' }} className="shadow-2xl">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+          </div>
+          <h3 className="text-2xl font-black text-gray-900 mb-2">Added to Cart!</h3>
+          <p className="text-gray-500 font-medium mb-6">
+            <span className="font-bold text-gray-800">{quantity}x</span> {product.name} ({selectedVariant.label}, {selectedVariant.dimensions.replace(' x ', ' × ')}) has been successfully added to your cart.
+          </p>
+          <div className="space-y-3">
+            <button
+              onClick={() => { router.push('/cart'); }}
+              className="w-full bg-[#dc2626] hover:bg-red-700 text-white shadow-lg shadow-red-200 hover:shadow-red-300 font-bold py-3.5 px-4 rounded-xl transition-all active:scale-95"
+            >
+              View Cart & Checkout
+            </button>
+            <button
+              onClick={onClose}
+              className="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3.5 px-4 rounded-xl transition-all active:scale-95"
+            >
+              Continue Shopping
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -190,20 +219,14 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-2">
+            <div className="pt-2">
               <button
                 onClick={handleAddToCart}
                 disabled={!selectedVariant}
-                className="w-full bg-[#f8f9fa] hover:bg-gray-100 text-gray-900 border border-gray-200 font-bold py-3.5 px-4 rounded-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-[#dc2626] hover:bg-red-700 text-white shadow-lg shadow-red-200 hover:shadow-red-300 font-bold py-4 px-4 rounded-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
               >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
                 Add to Cart
-              </button>
-              <button
-                onClick={handleBuyNow}
-                disabled={!selectedVariant}
-                className="w-full bg-[#dc2626] hover:bg-red-700 text-white shadow-lg shadow-red-200 hover:shadow-red-300 font-bold py-3.5 px-4 rounded-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Buy Now
               </button>
             </div>
           </div>

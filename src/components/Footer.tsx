@@ -15,32 +15,17 @@ export default function Footer() {
       <div className="container-main py-12 md:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-9 h-9 bg-primary-light rounded-lg flex items-center justify-center">
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
-              </div>
-              <div>
-                <span className="text-lg font-bold text-white">Palani</span>
-                <span className="text-lg font-bold text-primary-light"> Bed House</span>
-              </div>
+            <div className="flex flex-col items-start justify-center mb-6">
+              <span className="font-playfair text-3xl font-black text-white leading-none tracking-tight">
+                Palani
+              </span>
+              <span className="text-xs font-bold text-primary-light tracking-[0.2em] uppercase leading-none mt-1">
+                Bed House
+              </span>
             </div>
             <p className="text-gray-300 text-sm leading-relaxed mb-4">
               Authorised Kurl-on Home wholesaler in Chennai. Premium quality mattresses at wholesale prices with immediate delivery across Tamil Nadu.
             </p>
-            <div className="flex items-center gap-3">
-              {['facebook', 'instagram', 'youtube', 'whatsapp'].map((social) => (
-                <a
-                  key={social}
-                  href="#"
-                  className="w-9 h-9 bg-white/10 hover:bg-primary rounded-lg flex items-center justify-center transition-colors"
-                  aria-label={social}
-                >
-                  <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.989C18.343 21.129 22 16.99 22 12c0-5.523-4.477-10-10-10z" />
-                  </svg>
-                </a>
-              ))}
-            </div>
           </div>
 
           <div>
