@@ -1,0 +1,155 @@
+'use client';
+
+import { useState } from 'react';
+import { Product } from '@/types';
+import { deleteProductAction, toggleVariantStockAction, updateVariantPriceAction } from '@/app/actions/productActions';
+
+export default function ProductRow({ product }: { product: Product }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
+  const [editPrice, setEditPrice] = useState<string>('');
+
+  const handleEditClick = (variant: any) => {
+    setEditingVariantId(variant.id);
+    setEditPrice(variant.price.toString());
+  };
+
+  const handleSavePrice = async (variantId: string) => {
+    if (editPrice) {
+      await updateVariantPriceAction(product.id, variantId, Number(editPrice));
+    }
+    setEditingVariantId(null);
+  };
+
+  const activeVariantsCount = product.sizes?.filter(s => s.inStock !== false).length || 0;
+
+  return (
+    <>
+      <tr className="hover:bg-gray-50/50 transition-colors group">
+        <td className="px-6 py-4 whitespace-nowrap">
+          <div className="flex items-center cursor-pointer" onClick={() => setIsExpanded(!isExpanded)}>
+            <div className="mr-3 text-gray-400 group-hover:text-orange-500 transition-colors">
+              <svg className={`w-5 h-5 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </div>
+            <div className="h-10 w-10 shrink-0 rounded-lg bg-orange-100 flex items-center justify-center font-bold text-orange-600">
+              {product.name.charAt(0)}
+            </div>
+            <div className="ml-4">
+              <div className="text-sm font-medium text-gray-900">{product.name}</div>
+              <div className="text-sm text-gray-500">Starts at ₹{product.price}</div>
+            </div>
+          </div>
+        </td>
+        <td className="px-6 py-4 whitespace-nowrap">
+          <span className="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+            {product.category}
+          </span>
+        </td>
+        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+          <span className="font-medium text-gray-900">{activeVariantsCount}</span> / {product.sizes?.length || 0} Active
+        </td>
+        <td className="px-6 py-4 whitespace-nowrap">
+          {activeVariantsCount > 0 ? (
+            <span className="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+              Active
+            </span>
+          ) : (
+            <span className="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+              Disabled
+            </span>
+          )}
+        </td>
+        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+          <form action={async () => {
+            await deleteProductAction(product.id);
+          }}>
+            <button className="text-red-600 hover:text-red-900 font-medium">Delete Product</button>
+          </form>
+        </td>
+      </tr>
+
+      {/* Expanded Variants Sub-table */}
+      {isExpanded && (
+        <tr>
+          <td colSpan={5} className="bg-gray-50/50 p-0 border-b border-gray-100">
+            <div className="px-14 py-4">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <table className="min-w-full divide-y divide-gray-100">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Size</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Dimension</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Price (₹)</th>
+                      <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Status</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {product.sizes?.map((variant) => (
+                      <tr key={variant.id} className={variant.inStock === false ? 'opacity-50 bg-gray-50' : 'hover:bg-orange-50/30'}>
+                        <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                          {variant.label}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                          {variant.dimensions}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                          {editingVariantId === variant.id ? (
+                            <div className="flex items-center gap-2">
+                              <input 
+                                type="number" 
+                                value={editPrice}
+                                onChange={(e) => setEditPrice(e.target.value)}
+                                className="w-24 border border-gray-300 rounded-md px-2 py-1 text-sm focus:ring-orange-500 focus:border-orange-500"
+                                autoFocus
+                              />
+                              <button 
+                                onClick={() => handleSavePrice(variant.id)}
+                                className="text-green-600 hover:text-green-800"
+                              >
+                                Save
+                              </button>
+                            </div>
+                          ) : (
+                            <span>₹{variant.price}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-center">
+                          <button
+                            onClick={() => toggleVariantStockAction(product.id, variant.id)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 ${variant.inStock !== false ? 'bg-green-500' : 'bg-gray-300'}`}
+                            role="switch"
+                            aria-checked={variant.inStock !== false}
+                          >
+                            <span className="sr-only">Use setting</span>
+                            <span aria-hidden="true" className="pointer-events-none absolute h-full w-full rounded-md bg-white opacity-0"></span>
+                            <span
+                              aria-hidden="true"
+                              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${variant.inStock !== false ? 'translate-x-2' : '-translate-x-2'}`}
+                            />
+                          </button>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                          {editingVariantId !== variant.id && (
+                            <button 
+                              onClick={() => handleEditClick(variant)}
+                              className="text-blue-600 hover:text-blue-900"
+                            >
+                              Edit Price
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
