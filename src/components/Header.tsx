@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { navItems } from '@/lib/mock-data';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { useUserStore } from '@/store/userStore';
+import { supabase } from '@/lib/supabase/client';
 
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -13,24 +15,21 @@ export default function Header() {
   const [searchQuery, setSearchQuery] = useState('');
   const { totalItems: cartTotal } = useCart();
   const { totalItems: wishlistTotal } = useWishlist();
+  const { user, profile, clearUser } = useUserStore();
   
   const [isClient, setIsClient] = useState(false);
-  const [userName, setUserName] = useState<string | null>(null);
 
   useEffect(() => {
     setIsClient(true);
-    const cookies = document.cookie.split(';');
-    const authCookie = cookies.find(c => c.trim().startsWith('auth_user='));
-    if (authCookie) {
-      setUserName(decodeURIComponent(authCookie.split('=')[1]));
-    }
   }, []);
 
-  const handleLogout = () => {
-    document.cookie = 'auth_user=; path=/; max-age=0';
-    setUserName(null);
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    clearUser();
     window.location.reload();
   };
+
+  const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -159,12 +158,15 @@ export default function Header() {
                 </span>
               )}
             </Link>
-            {isClient && userName ? (
+            {isClient && user ? (
               <div className="hidden md:flex items-center gap-3">
                 <Link href="/user" className="text-sm font-semibold text-gray-700 hover:text-primary transition-colors flex items-center gap-1">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                  Hi, {userName}
+                  Hi, {displayName}
                 </Link>
+                <button onClick={handleLogout} className="text-xs text-gray-500 hover:text-red-600 transition-colors">
+                  Logout
+                </button>
               </div>
             ) : (
               <Link
