@@ -1,0 +1,286 @@
+{
+  "id": {
+    "type": "int",
+    "example": 7693306626092
+  },
+  "title": {
+    "type": "str",
+    "example": "OrthoMagic Elite Latex Mattress"
+  },
+  "handle": {
+    "type": "str",
+    "example": "orthomagic-elite-latex-mattress"
+  },
+  "description": {
+    "type": "str",
+    "example": "<p>Say goodbye to tossing and turning! The OrthoMagic Elite mattress is here to support you. Crafted from Natural Latex, this mattress offers superior support, long-lasting durability, and eco-friendly benefits, all while promoting better sleep health.</p>\n<p style=\"display:none\">ortho magic</p>"
+  },
+  "published_at": {
+    "type": "str",
+    "example": "2024-07-02T12:28:08+05:30"
+  },
+  "created_at": {
+    "type": "str",
+    "example": "2024-08-08T11:04:31+05:30"
+  },
+  "vendor": {
+    "type": "str",
+    "example": "kurlonstore"
+  },
+  "type": {
+    "type": "str",
+    "example": "Mattresses"
+  },
+  "tags": [
+    {
+      "_type": "array",
+      "_sample": {
+        "type": "str",
+        "example": "All zones"
+      }
+    }
+  ],
+  "price": {
+    "type": "int",
+    "example": 3504500
+  },
+  "price_min": {
+    "type": "int",
+    "example": 3504500
+  },
+  "price_max": {
+    "type": "int",
+    "example": 9809000
+  },
+  "available": {
+    "type": "bool",
+    "example": true
+  },
+  "price_varies": {
+    "type": "bool",
+    "example": true
+  },
+  "compare_at_price": {
+    "type": "int",
+    "example": 3809200
+  },
+  "compare_at_price_min": {
+    "type": "int",
+    "example": 3809200
+  },
+  "compare_at_price_max": {
+    "type": "int",
+    "example": 10661900
+  },
+  "compare_at_price_varies": {
+    "type": "bool",
+    "example": true
+  },
+  "variants": [
+    {
+      "_type": "array",
+      "_sample": {
+        "id": {
+          "type": "int",
+          "example": 45489730813996
+        },
+        "title": {
+          "type": "str",
+          "example": "Single / 8 / 72X30"
+        },
+        "option1": {
+          "type": "str",
+          "example": "Single"
+        },
+        "option2": {
+          "type": "str",
+          "example": "8"
+        },
+        "option3": {
+          "type": "str",
+          "example": "72X30"
+        },
+        "sku": {
+          "type": "str",
+          "example": "OMT720030000800"
+        },
+        "requires_shipping": {
+          "type": "bool",
+          "example": true
+        },
+        "taxable": {
+          "type": "bool",
+          "example": true
+        },
+        "featured_image": {
+          "type": "NoneType",
+          "example": null
+        },
+        "available": {
+          "type": "bool",
+          "example": true
+        },
+        "name": {
+          "type": "str",
+          "example": "OrthoMagic Elite Latex Mattress - Single / 8 / 72X30"
+        },
+        "public_title": {
+          "type": "str",
+          "example": "Single / 8 / 72X30"
+        },
+        "options": [
+          {
+            "_type": "array",
+            "_sample": {
+              "type": "str",
+              "example": "Single"
+            }
+          }
+        ],
+        "price": {
+          "type": "int",
+          "example": 3504500
+        },
+        "weight": {
+          "type": "int",
+          "example": 0
+        },
+        "compare_at_price": {
+          "type": "int",
+          "example": 3809200
+        },
+        "inventory_management": {
+          "type": "str",
+          "example": "shopify"
+        },
+        "barcode": {
+          "type": "NoneType",
+          "example": null
+        },
+        "quantity_rule": {
+          "min": {
+            "type": "int",
+            "example": 1
+          },
+          "max": {
+            "type": "NoneType",
+            "example": null
+          },
+          "increment": {
+            "type": "int",
+            "example": 1
+          }
+        },
+        "quantity_price_breaks": [],
+        "requires_selling_plan": {
+          "type": "bool",
+          "example": false
+        },
+        "selling_plan_allocations": []
+      }
+    }
+  ],
+  "images": [
+    {
+      "_type": "array",
+      "_sample": {
+        "type": "str",
+        "example": "//cdn.shopify.com/s/files/1/0630/5303/7612/files/627607222-1200x1200-orthomagic-elite-7.jpg?v=1752566601"
+      }
+    }
+  ],
+  "featured_image": {
+    "type": "str",
+    "example": "//cdn.shopify.com/s/files/1/0630/5303/7612/files/627607222-1200x1200-orthomagic-elite-7.jpg?v=1752566601"
+  },
+  "options": [
+    {
+      "_type": "array",
+      "_sample": {
+        "name": {
+          "type": "str",
+          "example": "Size"
+        },
+        "position": {
+          "type": "int",
+          "example": 1
+        },
+        "values": [
+          {
+            "_type": "array",
+            "_sample": {
+              "type": "str",
+              "example": "Single"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "url": {
+    "type": "str",
+    "example": "/products/orthomagic-elite-latex-mattress"
+  },
+  "media": [
+    {
+      "_type": "array",
+      "_sample": {
+        "alt": {
+          "type": "NoneType",
+          "example": null
+        },
+        "id": {
+          "type": "int",
+          "example": 30724517822508
+        },
+        "position": {
+          "type": "int",
+          "example": 1
+        },
+        "preview_image": {
+          "aspect_ratio": {
+            "type": "float",
+            "example": 1.0
+          },
+          "height": {
+            "type": "int",
+            "example": 1200
+          },
+          "width": {
+            "type": "int",
+            "example": 1200
+          },
+          "src": {
+            "type": "str",
+            "example": "https://cdn.shopify.com/s/files/1/0630/5303/7612/files/627607222-1200x1200-orthomagic-elite-7.jpg?v=1752566601"
+          }
+        },
+        "aspect_ratio": {
+          "type": "float",
+          "example": 1.0
+        },
+        "height": {
+          "type": "int",
+          "example": 1200
+        },
+        "media_type": {
+          "type": "str",
+          "example": "image"
+        },
+        "src": {
+          "type": "str",
+          "example": "https://cdn.shopify.com/s/files/1/0630/5303/7612/files/627607222-1200x1200-orthomagic-elite-7.jpg?v=1752566601"
+        },
+        "width": {
+          "type": "int",
+          "example": 1200
+        }
+      }
+    }
+  ],
+  "requires_selling_plan": {
+    "type": "bool",
+    "example": false
+  },
+  "selling_plan_groups": []
+}

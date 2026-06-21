@@ -6,10 +6,10 @@ INSERT INTO public.materials (id, name) VALUES
 ON CONFLICT (name) DO NOTHING;
 
 -- Insert Mattresses
-INSERT INTO public.mattresses (id, material_id, name, description, warranty_years, is_active) VALUES 
-  ('d4e5f6a7-b8c9-4d4e-bf5a-6b7c8d9e0f1a', 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d', 'The Cloud Rest', 'A plush memory foam mattress that contours to your body for pressure relief.', 10, true),
-  ('e5f6a7b8-c9d0-4e5f-c06b-7c8d9e0f1a2b', 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e', 'The Dream Weaver Hybrid', 'Perfect blend of supportive coils and cooling memory foam.', 15, true),
-  ('f6a7b8c9-d0e1-4f6a-d17c-8d9e0f1a2b3c', 'c3d4e5f6-a7b8-4c3d-ae4f-5a6b7c8d9e0f', 'Eco Pure Latex', '100% natural, hypoallergenic latex for a breathable and bouncy sleep.', 20, true)
+INSERT INTO public.mattresses (id, material_id, name, description, warranty_years, is_active, discount_percentage) VALUES 
+  ('d4e5f6a7-b8c9-4d4e-bf5a-6b7c8d9e0f1a', 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d', 'The Cloud Rest', 'A plush memory foam mattress that contours to your body for pressure relief.', 10, true, 15),
+  ('e5f6a7b8-c9d0-4e5f-c06b-7c8d9e0f1a2b', 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e', 'The Dream Weaver Hybrid', 'Perfect blend of supportive coils and cooling memory foam.', 15, true, 0),
+  ('f6a7b8c9-d0e1-4f6a-d17c-8d9e0f1a2b3c', 'c3d4e5f6-a7b8-4c3d-ae4f-5a6b7c8d9e0f', 'Eco Pure Latex', '100% natural, hypoallergenic latex for a breathable and bouncy sleep.', 20, true, 20)
 ON CONFLICT (id) DO NOTHING;
 
 -- Insert Product Images

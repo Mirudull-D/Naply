@@ -4,46 +4,106 @@ import { revalidatePath } from 'next/cache';
 import { addProductToDB, deleteProductFromDB } from '@/lib/db';
 import { Product } from '@/types';
 
+import { createClient } from '@/lib/supabase/server';
+
 export async function createProductAction(formData: FormData, variants: any[]) {
+  const supabase = await createClient();
+  
   const name = formData.get('name') as string;
   const category = formData.get('category') as string;
   const description = formData.get('description') as string;
-  const imageUrl = formData.get('imageUrl') as string;
-
-  // Find cheapest price to act as the base price
-  const basePrice = variants.reduce((min, v) => Math.min(min, Number(v.price)), Infinity) || 0;
+  const primaryImageIndex = parseInt(formData.get('primaryImageIndex') as string || '0');
+  const discountPercentage = parseInt(formData.get('discount') as string || '0');
   
-  const discount = 0;
+  const files = formData.getAll('images') as File[];
 
-  const newProduct: Product = {
-    id: 'prod_' + Date.now().toString(),
-    slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-    name,
-    category: category as 'Foam' | 'Coir' | 'Spring' | 'Latex',
-    subCategory: 'Custom',
-    description,
-    shortDescription: description.slice(0, 100),
-    price: basePrice,
-    originalPrice: undefined,
-    discount,
-    images: imageUrl ? [imageUrl] : ['https://placehold.co/800x600/ea580c/white?text=New+Product'],
-    thumbnail: imageUrl ? imageUrl : 'https://placehold.co/400x300/ea580c/white?text=New+Product',
-    rating: 5,
-    reviewCount: 0,
-    inStock: true,
-    sizes: variants.map((v, i) => ({
-      id: `s_${Date.now()}_${i}`,
-      label: v.size,
-      dimensions: `${v.dimension} x ${v.height}`,
+  // 1. Upload Images to Supabase Storage
+  const uploadedUrls: { url: string, isPrimary: boolean }[] = [];
+  
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (file && file.size > 0) {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const filePath = `products/${fileName}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('product-images')
+        .upload(filePath, file);
+        
+      if (!uploadError) {
+        const { data: { publicUrl } } = supabase.storage
+          .from('product-images')
+          .getPublicUrl(filePath);
+          
+        uploadedUrls.push({ url: publicUrl, isPrimary: i === primaryImageIndex });
+      } else {
+        console.error('Failed to upload image:', uploadError);
+      }
+    }
+  }
+
+  // Fallback if no images
+  if (uploadedUrls.length === 0) {
+    uploadedUrls.push({ url: 'https://placehold.co/800x600/ea580c/white?text=No+Image', isPrimary: true });
+  }
+
+  // 2. Insert into materials (get or create category)
+  let { data: material } = await supabase.from('materials').select('id').eq('name', category).single();
+  if (!material) {
+    const { data: newMat, error: matError } = await supabase.from('materials').insert({ name: category }).select('id').single();
+    if (matError) throw new Error(`Material Insert Error: ${matError.message} (Check RLS Policies)`);
+    material = newMat;
+  }
+
+  if (!material) throw new Error('Could not resolve material category');
+
+  // 3. Insert into mattresses
+  const { data: mattress, error: mattressError } = await supabase
+    .from('mattresses')
+    .insert({
+      name,
+      description,
+      material_id: material.id,
+      discount_percentage: discountPercentage,
+      is_active: true
+    })
+    .select('id')
+    .single();
+
+  if (mattressError || !mattress) throw new Error('Failed to create mattress');
+
+  // 4. Insert into product_images
+  const imageInserts = uploadedUrls.map((img, idx) => ({
+    mattress_id: mattress.id,
+    image_url: img.url,
+    is_primary: img.isPrimary,
+    sort_order: idx
+  }));
+  await supabase.from('product_images').insert(imageInserts);
+
+  // 5. Insert into variants
+  const variantInserts = variants.map(v => {
+    // Parse dimensions like "72x30" into length and width
+    const parts = v.dimension.toLowerCase().split('x');
+    const length = parseInt(parts[0]) || 72;
+    const width = parseInt(parts[1]) || 30;
+    const height = parseInt(v.height.replace(/[^0-9]/g, '')) || 6;
+    
+    return {
+      mattress_id: mattress.id,
+      size_name: v.size,
+      length,
+      width,
+      height,
       price: Number(v.price),
-      inStock: true
-    })),
-    materials: [],
-    features: [],
-    specifications: {},
-  };
+      stock: 10, // default stock
+      sku: `${name.substring(0,3).toUpperCase()}-${v.size.substring(0,2).toUpperCase()}-${length}x${width}x${height}`
+    };
+  });
+  
+  await supabase.from('variants').insert(variantInserts);
 
-  await addProductToDB(newProduct);
   revalidatePath('/admin/products');
   revalidatePath('/products');
 }

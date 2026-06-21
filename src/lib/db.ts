@@ -37,13 +37,15 @@ export async function getProductsFromDB(): Promise<Product[]> {
     }));
 
     const minPrice = sizes.length > 0 ? Math.min(...sizes.map(s => s.price)) : 0;
+    const primaryImage = sortedImages.find((img: any) => img.is_primary) || sortedImages[0];
+    
     const materialName = m.materials?.name || 'Foam';
-
-    let category: 'Foam' | 'Coir' | 'Spring' | 'Latex' = 'Foam';
-    const matLower = materialName.toLowerCase();
-    if (matLower.includes('coir')) category = 'Coir';
-    else if (matLower.includes('spring')) category = 'Spring';
-    else if (matLower.includes('latex')) category = 'Latex';
+    const discount = m.discount_percentage || 0;
+    
+    // Sort variants by price to find base price
+    const sortedVariants = [...(m.variants || [])].sort((a, b) => a.price - b.price);
+    const baseOriginalPrice = sortedVariants[0]?.price || 0;
+    const basePrice = Math.round(baseOriginalPrice * (1 - discount / 100));
 
     return {
       id: m.id,
@@ -51,15 +53,28 @@ export async function getProductsFromDB(): Promise<Product[]> {
       name: m.name,
       description: m.description || '',
       shortDescription: m.description ? m.description.substring(0, 100) + '...' : '',
-      category,
-      subCategory: materialName,
-      price: minPrice,
-      images: images.length > 0 ? images : [thumbnail],
-      thumbnail,
+      category: materialName as any,
+      subCategory: 'Custom',
+      price: basePrice,
+      originalPrice: discount > 0 ? baseOriginalPrice : undefined,
+      discount: discount > 0 ? discount : undefined,
+      images: sortedImages.map((img: any) => img.image_url),
+      thumbnail: primaryImage ? primaryImage.image_url : (sortedImages[0]?.image_url || 'https://placehold.co/400x300/ea580c/white?text=No+Image'),
       rating: 5.0, // Mocked rating
       reviewCount: 0, // Mocked reviews
-      inStock: sizes.some(s => s.inStock),
-      sizes,
+      inStock: sortedVariants.some((v: any) => v.stock > 0),
+      sizes: sortedVariants.map((v: any) => {
+        const varOriginalPrice = Number(v.price);
+        const varPrice = Math.round(varOriginalPrice * (1 - discount / 100));
+        return {
+          id: v.id,
+          label: v.size_name || 'Standard',
+          dimensions: `${v.length}" × ${v.width}"${v.height ? ` × ${v.height}"` : ''}`,
+          price: varPrice,
+          originalPrice: discount > 0 ? varOriginalPrice : undefined,
+          inStock: v.stock > 0
+        };
+      }),
       materials: [materialName],
       features: [],
       specifications: {

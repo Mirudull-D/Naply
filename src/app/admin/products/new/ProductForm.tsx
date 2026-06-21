@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { createProductAction } from '@/app/actions/productActions';
@@ -11,6 +11,49 @@ export default function ProductForm() {
   const [variants, setVariants] = useState([{ size: 'Single', height: '6', dimension: '72x30', price: '' }]);
   const [activeTab, setActiveTab] = useState('Single');
   const availableSizes = ['Single', 'Double', 'Queen', 'King', 'Custom Size'];
+
+  const [images, setImages] = useState<File[]>([]);
+  const [primaryImageIndex, setPrimaryImageIndex] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const newFiles = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+      setImages(prev => [...prev, ...newFiles]);
+    }
+  };
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const newFiles = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+      setImages(prev => [...prev, ...newFiles]);
+    }
+  };
+
+  useEffect(() => {
+    const handleGlobalPaste = (e: ClipboardEvent) => {
+      if (e.clipboardData && e.clipboardData.files.length > 0) {
+        const pastedFiles = Array.from(e.clipboardData.files).filter(f => f.type.startsWith('image/'));
+        if (pastedFiles.length > 0) {
+          e.preventDefault();
+          setImages(prev => [...prev, ...pastedFiles]);
+        }
+      }
+    };
+
+    window.addEventListener('paste', handleGlobalPaste);
+    return () => window.removeEventListener('paste', handleGlobalPaste);
+  }, []);
+  
+  const removeImage = (index: number) => {
+    setImages(prev => prev.filter((_, i) => i !== index));
+    if (primaryImageIndex === index) {
+      setPrimaryImageIndex(0);
+    } else if (primaryImageIndex > index) {
+      setPrimaryImageIndex(prev => prev - 1);
+    }
+  };
 
   const addVariant = () => {
     const lastVariant = variants.filter(v => v.size === activeTab).pop();
@@ -81,6 +124,9 @@ export default function ProductForm() {
     setIsSubmitting(true);
     try {
       const formData = new FormData(e.currentTarget);
+      images.forEach(img => formData.append('images', img));
+      formData.append('primaryImageIndex', primaryImageIndex.toString());
+      
       await createProductAction(formData, variants);
       router.push('/admin/products');
       router.refresh();
@@ -129,13 +175,48 @@ export default function ProductForm() {
             ></textarea>
           </div>
           <div className="col-span-1 md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Product Image URL (Optional)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Product Images</label>
+            <div 
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={handleImageDrop}
+              className="w-full border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:bg-gray-50 transition-colors cursor-pointer"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <svg className="w-10 h-10 text-gray-400 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <p className="text-gray-600 font-medium">Click to upload or drag & drop</p>
+              <p className="text-gray-400 text-xs mt-1">PNG, JPG, WEBP accepted</p>
+              <input type="file" multiple accept="image/*" className="hidden" ref={fileInputRef} onChange={handleImageSelect} />
+            </div>
+
+            {images.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-4">
+                {images.map((file, idx) => (
+                  <div key={idx} className={`relative aspect-[4/3] rounded-lg overflow-hidden border-2 transition-all group ${primaryImageIndex === idx ? 'border-orange-500 shadow-md' : 'border-gray-200'}`}>
+                    <img src={URL.createObjectURL(file)} alt="Preview" className="w-full h-full object-cover" />
+                    <button type="button" onClick={(e) => { e.stopPropagation(); removeImage(idx); }} className="absolute top-1 right-1 bg-white/80 hover:bg-red-500 hover:text-white text-gray-700 w-6 h-6 rounded-full flex items-center justify-center text-xs transition-colors backdrop-blur-sm shadow-sm z-10">✕</button>
+                    {primaryImageIndex === idx ? (
+                      <div className="absolute bottom-0 inset-x-0 bg-orange-500 text-white text-[10px] font-bold text-center py-1">PRIMARY</div>
+                    ) : (
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setPrimaryImageIndex(idx); }} className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-[10px] font-bold text-center py-1 hover:bg-black/70 transition-colors backdrop-blur-sm opacity-0 group-hover:opacity-100 lg:opacity-100">Set Primary</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          
+          <div className="col-span-1 md:col-span-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Discount Percentage (%)</label>
             <input 
-              type="url" 
-              name="imageUrl"
+              type="number" 
+              name="discount"
+              min="0"
+              max="99"
+              defaultValue="0"
               className="w-full bg-white border-gray-200 rounded-xl shadow-sm p-3 border focus:border-orange-500 focus:ring-orange-500 transition-colors" 
-              placeholder="e.g. https://cloudflare.com/image.jpg" 
+              placeholder="e.g. 15 for 15% off" 
             />
+            <p className="text-xs text-gray-500 mt-1">This discount will be applied automatically to all sizes/variants of this product.</p>
           </div>
         </div>
       </section>
