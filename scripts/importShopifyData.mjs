@@ -120,7 +120,11 @@ async function importShopifyProduct(inputSource) {
           }
         }
         
-        const mrpPrice = v.compare_at_price ? (v.compare_at_price / 100) : (v.price / 100);
+        // Shopify endpoints sometimes return paise (e.g. 3504500) and sometimes exact rupees (e.g. 14930)
+        // We use a safe heuristic for mattresses: if the number is > 500,000 (which would be ₹5,00,000 if rupees)
+        // it must be in paise. Otherwise, it's already in rupees.
+        const exactPrice = v.price > 500000 ? v.price / 100 : v.price;
+        const exactMrp = v.compare_at_price ? (v.compare_at_price > 500000 ? v.compare_at_price / 100 : v.compare_at_price) : exactPrice;
 
         return {
           mattress_id: mattress.id,
@@ -128,7 +132,8 @@ async function importShopifyProduct(inputSource) {
           length: length,
           width: width,
           height: height,
-          price: mrpPrice, 
+          price: exactPrice, 
+          original_price: exactMrp,
           stock: v.inventory_quantity || 10,
           sku: v.sku || `${product.title.substring(0,3).toUpperCase()}-${sizeName}-${length}x${width}x${height}`
         };

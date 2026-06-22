@@ -109,7 +109,19 @@ export async function createProductAction(formData: FormData, variants: any[]) {
 }
 
 export async function deleteProductAction(productId: string) {
-  await deleteProductFromDB(productId);
+  const supabase = await createClient();
+  
+  // Delete related records first to avoid foreign key constraints
+  await supabase.from('product_images').delete().eq('mattress_id', productId);
+  await supabase.from('variants').delete().eq('mattress_id', productId);
+  
+  // Delete the mattress
+  const { error } = await supabase.from('mattresses').delete().eq('id', productId);
+  
+  if (error) {
+    throw new Error('Failed to delete product: ' + error.message);
+  }
+
   revalidatePath('/admin/products');
   revalidatePath('/products');
 }

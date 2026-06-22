@@ -64,14 +64,14 @@ export async function getProductsFromDB(): Promise<Product[]> {
       reviewCount: 0, // Mocked reviews
       inStock: sortedVariants.some((v: any) => v.stock > 0),
       sizes: sortedVariants.map((v: any) => {
-        const varOriginalPrice = Number(v.price);
-        const varPrice = Math.round(varOriginalPrice * (1 - discount / 100));
+        const varPrice = Number(v.price);
+        const varOriginalPrice = v.original_price ? Number(v.original_price) : undefined;
         return {
           id: v.id,
           label: v.size_name || 'Standard',
           dimensions: `${v.length}" × ${v.width}"${v.height ? ` × ${v.height}"` : ''}`,
           price: varPrice,
-          originalPrice: discount > 0 ? varOriginalPrice : undefined,
+          originalPrice: (varOriginalPrice !== undefined && varOriginalPrice > varPrice) ? varOriginalPrice : undefined,
           inStock: v.stock > 0
         };
       }),
