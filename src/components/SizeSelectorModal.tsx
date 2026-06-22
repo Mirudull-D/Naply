@@ -11,8 +11,7 @@ interface SizeSelectorModalProps {
   onClose: () => void;
 }
 
-const ALL_SIZES = ['Single', 'Double', 'Queen', 'King', 'Custom Size'];
-const ALL_HEIGHTS = ['4', '5', '6', '8', '10'];
+// Sizes and heights are now generated dynamically based on the product variants
 
 export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSelectorModalProps) {
   const { addItem } = useCart();
@@ -41,10 +40,15 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   });
 
   const availableSizes = Array.from(new Set(parsedVariants.filter(v => v.inStock !== false).map(v => v.label)));
+  const productSizes = Array.from(new Set(parsedVariants.map(v => v.label))).filter(Boolean);
+  if (!productSizes.includes('Custom Size')) productSizes.push('Custom Size');
+  const productHeights = Array.from(new Set(parsedVariants.map(v => v.h))).filter(Boolean).sort((a, b) => Number(a) - Number(b));
 
   const [bedSize, setBedSize] = useState<string>('');
   const [height, setHeight] = useState<string>('');
   const [dimension, setDimension] = useState<string>('');
+  const [customLength, setCustomLength] = useState<string>('72');
+  const [customWidth, setCustomWidth] = useState<string>('36');
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
 
@@ -110,10 +114,28 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   const variantsForSizeAndHeight = variantsForSize.filter(v => v.h === height);
   const availableDims = Array.from(new Set(variantsForSizeAndHeight.map(v => v.dim))).filter(Boolean);
 
-  const selectedVariant = parsedVariants.find(v => v.label === bedSize && v.h === height && v.dim === dimension);
+  let selectedVariant = parsedVariants.find(v => v.label === bedSize && v.h === height && v.dim === dimension);
 
-  const rawPrice = selectedVariant ? selectedVariant.price * quantity : 0;
-  const discountedPrice = discount > 0 ? rawPrice - (rawPrice * discount / 100) : rawPrice;
+  if (bedSize === 'Custom Size' && height) {
+    const cl = Number(customLength) || 72;
+    const cw = Number(customWidth) || 36;
+    const calculatedPrice = 0;
+    const calculatedOriginal = 0;
+
+    selectedVariant = {
+      id: `custom_${cl}x${cw}x${height}`,
+      label: 'Custom Size',
+      dimensions: `${cl}x${cw} x ${height}`,
+      price: calculatedPrice,
+      originalPrice: calculatedOriginal,
+      inStock: true,
+      dim: `${cl}x${cw}`,
+      h: height
+    } as any;
+  }
+
+  const discountedPrice = selectedVariant ? selectedVariant.price * quantity : 0;
+  const originalPrice = selectedVariant ? (selectedVariant.originalPrice || selectedVariant.price) * quantity : 0;
 
   const handleAddToCart = () => {
     if (!selectedVariant) return;
@@ -161,8 +183,8 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   }
 
   // Find which sizes and heights actually exist across the whole product
-  const productHasSize = (s: string) => parsedVariants.some(v => v.label === s && v.inStock !== false);
-  const productHasHeightForSize = (h: string) => variantsForSize.some(v => v.h === h);
+  const productHasSize = (s: string) => s === 'Custom Size' || parsedVariants.some(v => v.label === s && v.inStock !== false);
+  const productHasHeightForSize = (h: string) => bedSize === 'Custom Size' ? true : variantsForSize.some(v => v.h === h);
 
   // Use dynamic arrays for the UI if we don't want to show literally everything, 
   // but user requested to list all options and dim unavailable ones.
@@ -192,7 +214,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
           <div>
             <label className="block text-sm font-bold text-gray-800 mb-3">Size</label>
             <div className="flex flex-wrap gap-2">
-              {ALL_SIZES.map((s) => {
+              {productSizes.map((s) => {
                 const isAvailable = productHasSize(s);
                 return (
                   <button
@@ -219,7 +241,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
           <div>
             <label className="block text-sm font-bold text-gray-800 mb-3">Height (inch)</label>
             <div className="flex flex-wrap gap-2">
-              {ALL_HEIGHTS.map((h) => {
+              {productHeights.map((h) => {
                 const isAvailable = productHasHeightForSize(h);
                 return (
                   <button
@@ -246,6 +268,19 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
           <div className="flex gap-4">
             <div className="flex-1">
               <label className="block text-sm font-bold text-gray-800 mb-3">Dimension (inch)</label>
+              {bedSize === 'Custom Size' ? (
+                <div className="flex gap-2">
+                  <div className="flex-1 relative bg-gray-50 rounded-lg border border-gray-200">
+                    <span className="absolute text-[10px] text-gray-400 top-1.5 left-3 uppercase font-bold tracking-wider">Length</span>
+                    <input type="number" value={customLength} onChange={e => setCustomLength(e.target.value)} className="w-full bg-transparent border-none px-3 pt-6 pb-2 text-sm font-black text-gray-900 outline-none focus:ring-2 focus:ring-[#da2128] rounded-lg" />
+                  </div>
+                  <div className="flex items-center text-gray-400 font-bold text-lg">×</div>
+                  <div className="flex-1 relative bg-gray-50 rounded-lg border border-gray-200">
+                    <span className="absolute text-[10px] text-gray-400 top-1.5 left-3 uppercase font-bold tracking-wider">Width</span>
+                    <input type="number" value={customWidth} onChange={e => setCustomWidth(e.target.value)} className="w-full bg-transparent border-none px-3 pt-6 pb-2 text-sm font-black text-gray-900 outline-none focus:ring-2 focus:ring-[#da2128] rounded-lg" />
+                  </div>
+                </div>
+              ) : (
               <div className="relative">
                 <select
                   value={dimension}
@@ -265,6 +300,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                 </div>
               </div>
+              )}
             </div>
 
             <div className="w-32">

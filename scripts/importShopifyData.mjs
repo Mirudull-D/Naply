@@ -15,17 +15,36 @@ if (!supabaseUrl || !supabaseKey) {
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
-async function importShopifyProduct(jsonFilePath) {
+async function importShopifyProduct(inputSource) {
   try {
-    const rawData = fs.readFileSync(jsonFilePath, 'utf8');
-    const product = JSON.parse(rawData);
+    let product;
+
+    if (inputSource.startsWith('http://') || inputSource.startsWith('https://')) {
+      // It's a URL - fetch it!
+      // Shopify adds product data if you append .js or .json to the URL, but the user might provide the direct JSON URL.
+      const url = inputSource.endsWith('.json') || inputSource.endsWith('.js') 
+        ? inputSource 
+        : `${inputSource}.json`;
+
+      console.log(`Fetching Shopify data from: ${url}`);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      
+      const data = await response.json();
+      // Sometimes Shopify returns { product: {...} }, sometimes just the product {...}
+      product = data.product || data;
+    } else {
+      // It's a local file path
+      const rawData = fs.readFileSync(inputSource, 'utf8');
+      product = JSON.parse(rawData);
+    }
     
     console.log(`Starting import for: ${product.title}`);
 
     // Extract material/category (defaulting to Foam if not matched)
     let materialName = 'Foam';
-    const descLower = product.description.toLowerCase();
-    const titleLower = product.title.toLowerCase();
+    const descLower = (product.description || '').toLowerCase();
+    const titleLower = (product.title || '').toLowerCase();
     
     if (descLower.includes('latex') || titleLower.includes('latex')) materialName = 'Natural Latex';
     else if (descLower.includes('spring') || titleLower.includes('spring')) materialName = 'Spring';
@@ -42,7 +61,6 @@ async function importShopifyProduct(jsonFilePath) {
     }
 
     // 2. Calculate average discount percentage based on the first variant
-    // Shopify stores prices in cents/paise (e.g. 3504500 = ₹35,045)
     let discountPercentage = 0;
     if (product.variants && product.variants.length > 0) {
       const v = product.variants[0];
@@ -52,7 +70,7 @@ async function importShopifyProduct(jsonFilePath) {
     }
 
     // Clean up HTML tags from description if needed, or leave them
-    const cleanDesc = product.description.replace(/<[^>]*>?/gm, '').trim() || product.title;
+    const cleanDesc = (product.description || '').replace(/<[^>]*>?/gm, '').trim() || product.title;
 
     // 3. Create Mattress
     const { data: mattress, error: matError } = await supabase.from('mattresses').insert({
@@ -60,7 +78,7 @@ async function importShopifyProduct(jsonFilePath) {
       description: cleanDesc,
       material_id: material.id,
       warranty_years: 10, // Defaulting to 10
-      is_active: product.available,
+      is_active: product.available !== false,
       discount_percentage: discountPercentage
     }).select('id').single();
 
@@ -69,7 +87,9 @@ async function importShopifyProduct(jsonFilePath) {
 
     // 4. Insert Images
     if (product.images && product.images.length > 0) {
-      const imageInserts = product.images.map((imgUrl, idx) => {
+      const imageList = typeof product.images[0] === 'string' ? product.images : product.images.map(img => img.src);
+      
+      const imageInserts = imageList.map((imgUrl, idx) => {
         // Shopify urls often start with //, need to prepend https:
         const formattedUrl = imgUrl.startsWith('//') ? `https:${imgUrl}` : imgUrl;
         return {
@@ -87,9 +107,6 @@ async function importShopifyProduct(jsonFilePath) {
     // 5. Insert Variants
     if (product.variants && product.variants.length > 0) {
       const variantInserts = product.variants.map(v => {
-        // option1: Size (e.g., "Single")
-        // option2: Height (e.g., "8")
-        // option3: Dimensions (e.g., "72X30")
         const sizeName = v.option1 || 'Standard';
         const height = parseInt(v.option2) || 6;
         
@@ -103,8 +120,6 @@ async function importShopifyProduct(jsonFilePath) {
           }
         }
         
-        // Since we store MRP in our DB, we store compare_at_price (converted to whole numbers).
-        // If compare_at_price is null, we store the regular price as the MRP.
         const mrpPrice = v.compare_at_price ? (v.compare_at_price / 100) : (v.price / 100);
 
         return {
@@ -131,5 +146,8 @@ async function importShopifyProduct(jsonFilePath) {
   }
 }
 
-// Run the importer on the sample.json
-importShopifyProduct('./sample.json');
+// Get the input argument from the terminal
+const inputArg = process.argv[2] || './sample.json';
+
+// Run the importer on the URL or File
+importShopifyProduct(inputArg);
