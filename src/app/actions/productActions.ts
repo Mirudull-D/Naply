@@ -126,32 +126,41 @@ export async function deleteProductAction(productId: string) {
   revalidatePath('/products');
 }
 
-export async function toggleVariantStockAction(productId: string, variantId: string) {
-  const { getProductsFromDB, updateProductInDB } = await import('@/lib/db');
-  const products = await getProductsFromDB();
-  const product = products.find((p: Product) => p.id === productId);
-  if (product) {
-    const sizeIndex = product.sizes.findIndex((s: any) => s.id === variantId);
-    if (sizeIndex !== -1) {
-      product.sizes[sizeIndex].inStock = !product.sizes[sizeIndex].inStock;
-      await updateProductInDB(product);
-      revalidatePath('/admin/products');
-      revalidatePath('/products');
-    }
-  }
+export async function toggleVariantStockAction(productId: string, variantId: string, inStock: boolean) {
+  const supabase = await createClient();
+  const newStock = inStock ? 0 : 10;
+  await supabase.from('variants').update({ stock: newStock }).eq('id', variantId);
+  revalidatePath('/admin/products');
+  revalidatePath('/products');
 }
 
 export async function updateVariantPriceAction(productId: string, variantId: string, newPrice: number) {
-  const { getProductsFromDB, updateProductInDB } = await import('@/lib/db');
-  const products = await getProductsFromDB();
-  const product = products.find((p: Product) => p.id === productId);
-  if (product) {
-    const sizeIndex = product.sizes.findIndex((s: any) => s.id === variantId);
-    if (sizeIndex !== -1) {
-      product.sizes[sizeIndex].price = newPrice;
-      await updateProductInDB(product);
-      revalidatePath('/admin/products');
-      revalidatePath('/products');
-    }
-  }
+  const supabase = await createClient();
+  await supabase.from('variants').update({ price: newPrice }).eq('id', variantId);
+  revalidatePath('/admin/products');
+  revalidatePath('/products');
+}
+
+export async function addVariantAction(productId: string, variantData: { label: string, dimension: string, price: number }) {
+  const supabase = await createClient();
+  
+  // Parse dimensions like "72x30" or "72x30x6"
+  const parts = variantData.dimension.toLowerCase().split('x');
+  const length = parseInt(parts[0]) || 72;
+  const width = parseInt(parts[1]) || 30;
+  const height = parseInt(parts[2]) || 6;
+  
+  await supabase.from('variants').insert({
+    mattress_id: productId,
+    size_name: variantData.label,
+    length,
+    width,
+    height,
+    price: variantData.price,
+    stock: 10,
+    sku: `VAR-${Math.random().toString(36).substring(7).toUpperCase()}`
+  });
+  
+  revalidatePath('/admin/products');
+  revalidatePath('/products');
 }
