@@ -57,7 +57,7 @@ export default function Header() {
         </div>
       </div>
 
-      <nav className="w-full px-4 md:px-8 xl:px-12">
+      <nav className="w-full px-4 md:px-8 xl:px-12 relative">
         <div className="flex items-center justify-between h-16 md:h-20">
           <Link href="/" className="flex items-center gap-2">
             
@@ -71,7 +71,7 @@ export default function Header() {
             </div>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-8">
+          <div className="hidden lg:flex items-center gap-8 absolute left-[47%] -translate-x-1/2">
             {navItems.map((item) => (
               <div key={item.label} className="relative group"
                 onMouseEnter={() => item.children && setShopDropdown(true)}
@@ -125,7 +125,7 @@ export default function Header() {
                   placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-gray-100 text-sm text-gray-900 rounded-full px-4 py-2 border-none focus:ring-2 focus:ring-primary outline-none transition-shadow"
+                  className="w-full bg-gray-100 text-sm text-gray-900 rounded-full px-4 py-2 border-transparent focus:border-transparent focus:ring-0 outline-none transition-shadow"
                 />
               </form>
               <button
@@ -180,9 +180,6 @@ export default function Header() {
                   </div>
                   <span className="text-sm font-bold truncate max-w-[120px] pr-1">Hi, {displayName.split(' ')[0]}</span>
                 </Link>
-                <button onClick={handleLogout} className="text-xs text-gray-500 hover:text-red-600 transition-colors">
-                  Logout
-                </button>
               </div>
             ) : (
               <Link

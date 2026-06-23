@@ -1,6 +1,6 @@
 "use client";
-import { motion, useScroll, useTransform, type Variants } from "framer-motion";
-import { useRef } from "react";
+import { motion, useScroll, useTransform, type Variants, useInView, animate } from "framer-motion";
+import { useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -282,12 +282,36 @@ export function SectionHeading({
   );
 }
 
+/* ─── Animated Counter ─── */
+function AnimatedCounter({ from = 0, to, duration = 2, suffix = "" }: { from?: number, to: number, duration?: number, suffix?: string }) {
+  const nodeRef = useRef<HTMLSpanElement>(null);
+  const inView = useInView(nodeRef, { once: true, margin: "-50px" });
+
+  useEffect(() => {
+    if (inView) {
+      const node = nodeRef.current;
+      if (node) {
+        const controls = animate(from, to, {
+          duration,
+          ease: "easeOut",
+          onUpdate(value) {
+            node.textContent = Math.round(value).toLocaleString() + suffix;
+          }
+        });
+        return () => controls.stop();
+      }
+    }
+  }, [from, to, duration, suffix, inView]);
+
+  return <span ref={nodeRef}>{from}{suffix}</span>;
+}
+
 /* ─── Stats Strip ─── */
 const stats = [
-  { value: "5,000+", label: "Happy Customers" },
-  { value: "20 Yrs", label: "Max Warranty" },
-  { value: "1 Day", label: "Delivery" },
-  { value: "100%", label: "Genuine Kurl-on" },
+  { value: 5000, suffix: "+", label: "Happy Customers" },
+  { value: 50, suffix: "+", label: "Premium Models" },
+  { value: 1, suffix: " Day", label: "Delivery" },
+  { value: 100, suffix: "%", label: "Genuine Kurl-on" },
 ];
 
 export function StatsStrip() {
@@ -307,7 +331,7 @@ export function StatsStrip() {
           }}
         >
           <div className="text-4xl md:text-5xl font-black text-primary mb-1">
-            {s.value}
+            <AnimatedCounter to={s.value} suffix={s.suffix} />
           </div>
           <div className="text-sm md:text-base font-semibold text-gray-500">
             {s.label}

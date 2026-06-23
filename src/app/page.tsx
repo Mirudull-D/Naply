@@ -136,8 +136,15 @@ export default async function Home() {
       <HeroSection />
 
       {/* ────────────────── STATS STRIP ────────────────── */}
-      <section className="py-14 md:py-20 border-b border-gray-100">
-        <div className="container-main">
+      <section className="relative py-14 md:py-20 border-b border-gray-100 bg-[#fdfaf9] overflow-hidden">
+        <div
+          className="absolute inset-0 opacity-[0.06] pointer-events-none"
+          style={{
+            backgroundImage: "linear-gradient(#000 1px, transparent 1px), linear-gradient(90deg, #000 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+          }}
+        />
+        <div className="container-main relative z-10">
           <StatsStrip />
         </div>
       </section>
