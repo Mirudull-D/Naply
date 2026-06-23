@@ -59,13 +59,7 @@ export default function AdminLayout({
             Inventory
           </Link>
 
-          {/* Categories */}
-          <Link href="/admin/categories" className="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-all font-medium">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-            Categories
-          </Link>
+
 
           {/* Coupons */}
           <Link href="/admin/coupons" className="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-all font-medium">

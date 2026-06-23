@@ -1,0 +1,388 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase/client';
+
+type RequestStatus = 'Pending' | 'Contacted' | 'Completed';
+
+interface OrderItem {
+  id: string;
+  product: string;
+  variant: string;
+  size: string;
+  qty: number;
+  unitPrice: number;
+}
+
+interface WhatsAppRequest {
+  id: string;
+  customer: string;
+  phone: string;
+  address: string;
+  date: string;
+  createdAt: string;
+  status: RequestStatus;
+  items: OrderItem[];
+}
+
+export default function WhatsAppCenterPage() {
+  const [requests, setRequests] = useState<WhatsAppRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [timeFilter, setTimeFilter] = useState<'All' | 'Today' | 'Week' | 'Month'>('All');
+
+  const fetchInquiries = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('inquiries')
+      .select(`
+        *,
+        inquiry_items (
+          id,
+          quantity,
+          unit_price,
+          variant:variants (
+            size_name,
+            mattress:mattresses (
+              name
+            )
+          )
+        )
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching inquiries:', error);
+      setLoading(false);
+      return;
+    }
+
+    if (data) {
+      const formattedRequests: WhatsAppRequest[] = data.map((inq: any) => ({
+        id: inq.id,
+        customer: inq.customer_name || 'Unknown Customer',
+        phone: inq.customer_phone || 'N/A',
+        address: inq.notes || 'No Address Provided',
+        date: inq.created_at ? new Date(inq.created_at).toLocaleString('en-IN', {
+          day: '2-digit', month: 'short', year: 'numeric',
+          hour: '2-digit', minute: '2-digit', hour12: true
+        }) : 'Unknown Date',
+        createdAt: inq.created_at || new Date().toISOString(),
+        status: (inq.status as RequestStatus) || 'Pending',
+        items: (inq.inquiry_items || []).map((item: any) => ({
+          id: item.id,
+          product: item.variant?.mattress?.name || 'Unknown Product',
+          variant: 'Standard',
+          size: item.variant?.size_name || 'N/A',
+          qty: item.quantity || 1,
+          unitPrice: item.unit_price || 0,
+        })),
+      }));
+      setRequests(formattedRequests);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchInquiries();
+  }, []);
+
+  const filteredRequests = requests.filter(req => {
+    // Search filter
+    const searchLower = searchQuery.toLowerCase();
+    const matchesSearch = 
+      req.customer.toLowerCase().includes(searchLower) ||
+      req.phone.includes(searchLower) ||
+      req.address.toLowerCase().includes(searchLower) ||
+      req.id.toLowerCase().includes(searchLower);
+
+    if (!matchesSearch) return false;
+
+    // Time filter
+    if (timeFilter === 'All') return true;
+    
+    const reqDate = new Date(req.createdAt);
+    const now = new Date();
+    
+    if (timeFilter === 'Today') {
+      return reqDate.toDateString() === now.toDateString();
+    } else if (timeFilter === 'Week') {
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      return reqDate >= weekAgo;
+    } else if (timeFilter === 'Month') {
+      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      return reqDate >= monthAgo;
+    }
+    
+    return true;
+  });
+
+  const stats = {
+    total: filteredRequests.length,
+    pending: filteredRequests.filter(r => r.status === 'Pending').length,
+    contacted: filteredRequests.filter(r => r.status === 'Contacted').length,
+    completed: filteredRequests.filter(r => r.status === 'Completed').length,
+  };
+
+  const getStatusColor = (status: RequestStatus) => {
+    switch (status) {
+      case 'Pending': return 'bg-amber-50 text-amber-600 border-amber-200';
+      case 'Contacted': return 'bg-blue-50 text-blue-600 border-blue-200';
+      case 'Completed': return 'bg-emerald-50 text-emerald-600 border-emerald-200';
+      default: return 'bg-gray-50 text-gray-600 border-gray-200';
+    }
+  };
+
+  const calculateTotal = (items: OrderItem[]) => {
+    return items.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
+  };
+
+  const generateWhatsAppMessage = (req: WhatsAppRequest) => {
+    let msg = `*Order Request — Palani Bed House*\n`;
+    msg += `👤 ${req.customer}\n`;
+    msg += `📞 ${req.phone}\n`;
+    msg += `📍 ${req.address}\n`;
+    msg += `\n*Items:*\n`;
+    req.items.forEach(item => {
+      msg += `• ${item.product} - ${item.size} × ${item.qty} = ₹${item.qty * item.unitPrice}\n`;
+    });
+    msg += `\n💰 *Estimated Total: ₹${calculateTotal(req.items)}*`;
+    return msg;
+  };
+
+  const handleCopyMessage = (req: WhatsAppRequest) => {
+    const msg = generateWhatsAppMessage(req);
+    navigator.clipboard.writeText(msg);
+    alert('Message copied to clipboard!');
+  };
+
+  const updateStatus = async (id: string, newStatus: RequestStatus) => {
+    // Update local state optimistically
+    setRequests(requests.map(r => r.id === id ? { ...r, status: newStatus } : r));
+    
+    // Update in Supabase
+    const { error } = await supabase
+      .from('inquiries')
+      .update({ status: newStatus })
+      .eq('id', id);
+      
+    if (error) {
+      console.error('Error updating status:', error);
+      // Revert on error could be implemented here
+    }
+  };
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl font-black text-gray-900 tracking-tight">WhatsApp Center</h2>
+          <span className="px-2.5 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full">
+            {stats.pending} pending
+          </span>
+        </div>
+        <div className="flex flex-col sm:flex-row items-center gap-4 text-sm font-medium">
+          <div className="relative">
+            <input 
+              type="text"
+              placeholder="Search requests..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 pr-4 py-1.5 border border-gray-200 rounded-lg text-sm w-48 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+            />
+            <svg className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          </div>
+          
+          <div className="flex items-center gap-1">
+            <button onClick={() => setTimeFilter('All')} className={`px-3 py-1.5 rounded-lg transition-colors ${timeFilter === 'All' ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>All</button>
+            <button onClick={() => setTimeFilter('Today')} className={`px-3 py-1.5 rounded-lg transition-colors ${timeFilter === 'Today' ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>Today</button>
+            <button onClick={() => setTimeFilter('Week')} className={`px-3 py-1.5 rounded-lg transition-colors ${timeFilter === 'Week' ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>Week</button>
+            <button onClick={() => setTimeFilter('Month')} className={`px-3 py-1.5 rounded-lg transition-colors ${timeFilter === 'Month' ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>Month</button>
+          </div>
+          
+          <button onClick={fetchInquiries} className="flex items-center gap-2 px-3 py-1.5 border border-gray-200 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors">
+            <svg className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm text-center">
+          <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Total Requests</p>
+          <p className="text-3xl font-black text-blue-600">{stats.total}</p>
+        </div>
+        <div className="bg-amber-50/50 border border-amber-100 rounded-2xl p-5 shadow-sm text-center">
+          <p className="text-xs font-bold text-amber-700 uppercase tracking-widest mb-1">Pending</p>
+          <p className="text-3xl font-black text-amber-600">{stats.pending}</p>
+        </div>
+        <div className="bg-blue-50/50 border border-blue-100 rounded-2xl p-5 shadow-sm text-center">
+          <p className="text-xs font-bold text-blue-700 uppercase tracking-widest mb-1">Contacted</p>
+          <p className="text-3xl font-black text-blue-600">{stats.contacted}</p>
+        </div>
+        <div className="bg-emerald-50/50 border border-emerald-100 rounded-2xl p-5 shadow-sm text-center">
+          <p className="text-xs font-bold text-emerald-700 uppercase tracking-widest mb-1">Completed</p>
+          <p className="text-3xl font-black text-emerald-600">{stats.completed}</p>
+        </div>
+      </div>
+
+      {/* Requests List */}
+      <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+          <div className="flex items-center gap-2">
+            <svg className="w-5 h-5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+            <h3 className="font-bold text-gray-900">Customer Requests</h3>
+            <span className="text-xs font-medium text-gray-400 ml-2">₹0 revenue — status updates only</span>
+          </div>
+          <span className="text-sm font-medium text-gray-500">{filteredRequests.length} requests</span>
+        </div>
+        
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm whitespace-nowrap">
+            <thead className="bg-white border-b border-gray-100 text-xs font-black text-gray-400 uppercase tracking-widest">
+              <tr>
+                <th className="px-6 py-4">Customer</th>
+                <th className="px-6 py-4">Phone</th>
+                <th className="px-6 py-4 hidden md:table-cell">Address</th>
+                <th className="px-6 py-4 text-center">Products</th>
+                <th className="px-6 py-4">Est. Total</th>
+                <th className="px-6 py-4 hidden lg:table-cell">Date & Time</th>
+                <th className="px-6 py-4">Status</th>
+                <th className="px-6 py-4 text-right">Details</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filteredRequests.map((req) => {
+                const isExpanded = expandedId === req.id;
+                const totalAmount = calculateTotal(req.items);
+                
+                return (
+                  <React.Fragment key={req.id}>
+                    {/* Main Row */}
+                    <tr className={`hover:bg-gray-50 transition-colors ${isExpanded ? 'bg-gray-50' : ''}`}>
+                      <td className="px-6 py-4 font-bold text-gray-900">{req.customer}</td>
+                      <td className="px-6 py-4 text-gray-600">{req.phone}</td>
+                      <td className="px-6 py-4 text-gray-500 truncate max-w-[200px] hidden md:table-cell">{req.address}</td>
+                      <td className="px-6 py-4 text-center">
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs">
+                          {req.items.length}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 font-bold text-gray-900">₹{totalAmount}</td>
+                      <td className="px-6 py-4 text-gray-500 text-xs hidden lg:table-cell">
+                        {req.date.split(',')[0]}<br/>
+                        <span className="text-gray-400">{req.date.split(',')[1]}</span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <select 
+                          value={req.status}
+                          onChange={(e) => updateStatus(req.id, e.target.value as RequestStatus)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border outline-none cursor-pointer appearance-none ${getStatusColor(req.status)}`}
+                          style={{ backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`, backgroundPosition: 'right 0.25rem center', backgroundRepeat: 'no-repeat', backgroundSize: '1.25em 1.25em', paddingRight: '2rem' }}
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="Contacted">Contacted</option>
+                          <option value="Completed">Completed</option>
+                        </select>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button 
+                          onClick={() => setExpandedId(isExpanded ? null : req.id)}
+                          className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors ${isExpanded ? 'bg-gray-900 text-white' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'}`}
+                        >
+                          {isExpanded ? 'Close' : 'View'}
+                        </button>
+                      </td>
+                    </tr>
+                    
+                    {/* Expanded Content */}
+                    {isExpanded && (
+                      <tr>
+                        <td colSpan={8} className="p-0 border-b border-gray-200">
+                          <div className="bg-[#fcfdfd] px-6 py-6 border-l-4 border-gray-900 shadow-inner">
+                            
+                            {/* Customer Quick Info */}
+                            <div className="bg-white border border-gray-100 rounded-xl p-4 mb-6 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                              <div><span className="text-gray-500 font-medium">Name:</span> <span className="font-bold text-gray-900">{req.customer}</span></div>
+                              <div><span className="text-gray-500 font-medium">Phone:</span> <span className="font-bold text-gray-900">{req.phone}</span></div>
+                              <div><span className="text-gray-500 font-medium">Address:</span> <span className="font-bold text-gray-900">{req.address}</span></div>
+                            </div>
+                            
+                            {/* Products Table */}
+                            <div className="bg-white border border-gray-100 rounded-xl overflow-hidden mb-6">
+                              <table className="w-full text-sm">
+                                <thead className="bg-[#f8f9fa] text-xs font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">
+                                  <tr>
+                                    <th className="px-4 py-3 text-left">Product</th>
+                                    <th className="px-4 py-3 text-left">Variant</th>
+                                    <th className="px-4 py-3 text-left">Size / Weight</th>
+                                    <th className="px-4 py-3 text-center">Qty</th>
+                                    <th className="px-4 py-3 text-right">Unit Price</th>
+                                    <th className="px-4 py-3 text-right">Line Total</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-50">
+                                  {req.items.map((item, idx) => (
+                                    <tr key={idx}>
+                                      <td className="px-4 py-3 font-bold text-gray-900">{item.product}</td>
+                                      <td className="px-4 py-3 text-gray-500">{item.variant}</td>
+                                      <td className="px-4 py-3 text-gray-500">{item.size}</td>
+                                      <td className="px-4 py-3 text-center font-bold text-gray-900">{item.qty}</td>
+                                      <td className="px-4 py-3 text-right text-gray-500">₹{item.unitPrice}</td>
+                                      <td className="px-4 py-3 text-right font-bold text-gray-900">₹{item.qty * item.unitPrice}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                                <tfoot className="bg-[#f8f9fa] border-t border-gray-100">
+                                  <tr>
+                                    <td colSpan={5} className="px-4 py-4 text-right text-xs font-black text-gray-400 uppercase tracking-widest">
+                                      Grand Total
+                                    </td>
+                                    <td className="px-4 py-4 text-right text-xl font-black text-gray-900">
+                                      ₹{totalAmount}
+                                    </td>
+                                  </tr>
+                                </tfoot>
+                              </table>
+                            </div>
+                            
+                            {/* WhatsApp Message Generator */}
+                            <div className="bg-white border border-gray-100 rounded-xl p-5 relative">
+                              <div className="flex items-center justify-between mb-4">
+                                <h4 className="text-xs font-black text-gray-400 uppercase tracking-widest">WhatsApp Message</h4>
+                                <button 
+                                  onClick={() => handleCopyMessage(req)}
+                                  className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg transition-colors shadow-sm"
+                                >
+                                  Copy Message
+                                </button>
+                              </div>
+                              <pre className="bg-gray-50 p-4 rounded-lg text-sm text-gray-700 whitespace-pre-wrap font-sans leading-relaxed border border-gray-100">
+                                {generateWhatsAppMessage(req)}
+                              </pre>
+                            </div>
+                            
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+              
+              {filteredRequests.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
+                    No requests found matching your filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

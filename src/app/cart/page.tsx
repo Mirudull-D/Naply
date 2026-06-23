@@ -200,7 +200,8 @@ export default function CartPage() {
       discountAmount: appliedCoupon?.discountAmount || 0,
       items: orderItems,
       totalAmount: finalTotalPrice,
-      method: 'WhatsApp'
+      method: 'WhatsApp',
+      userId: user?.id || null
     };
 
     try {
