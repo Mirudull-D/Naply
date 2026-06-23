@@ -264,7 +264,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                   contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', padding: '16px' }}
                   itemStyle={{ fontWeight: 900, color: '#dc2626', fontSize: '16px' }}
                   labelStyle={{ fontWeight: 800, color: '#6b7280', marginBottom: '8px', textTransform: 'uppercase', fontSize: '10px', letterSpacing: '0.05em' }}
-                  formatter={(value: number) => [`₹${value.toLocaleString('en-IN')}`, 'Revenue']}
+                  formatter={(value: any) => [`₹${Number(value).toLocaleString('en-IN')}`, 'Revenue']}
                 />
                 <Area 
                   type="monotone" 
@@ -306,7 +306,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                 <RechartsTooltip 
                   contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}
                   itemStyle={{ fontWeight: 900 }}
-                  formatter={(value: number) => [`₹${value.toLocaleString('en-IN')}`, 'Revenue']}
+                  formatter={(value: any) => [`₹${Number(value).toLocaleString('en-IN')}`, 'Revenue']}
                 />
                 <Legend 
                   verticalAlign="bottom" 

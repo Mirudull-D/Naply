@@ -330,26 +330,26 @@ export default async function Home() {
       {/* ────────────────── FULL COLLECTION ────────────────── */}
       <section className="py-16 md:py-24">
         <div className="container-main">
-          <div className="flex items-end justify-between mb-12">
+          <div className="flex flex-col items-center justify-center text-center mb-16">
             <FadeCard>
-              <div>
-                <span className="text-xs font-black text-primary uppercase tracking-widest">
-                  Full Range
+              <div className="flex flex-col items-center">
+                <span className="px-4 py-1.5 rounded-full bg-red-50 text-[10px] font-bold text-red-600 uppercase tracking-widest mb-4 border border-red-100">
+                  Premium Range
                 </span>
-                <h2 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight mt-2">
+                <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-slate-800 tracking-tight">
                   Our Collection
                 </h2>
-                <p className="text-gray-500 mt-1 font-medium">
-                  Explore our premium range
+                <p className="text-slate-500 mt-4 font-medium max-w-lg mx-auto md:text-lg leading-relaxed">
+                  Discover our meticulously crafted mattresses designed for the perfect night's sleep.
                 </p>
               </div>
             </FadeCard>
-            <FadeCard>
+            <FadeCard delay={0.2}>
               <Link
                 href="/products"
-                className="text-primary hover:text-primary-dark font-bold text-sm flex items-center gap-1 group"
+                className="mt-8 inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-8 py-3.5 rounded-full font-bold text-sm transition-all duration-300 shadow-lg shadow-red-600/30 hover:shadow-red-600/40 active:scale-95 group"
               >
-                View All{" "}
+                View Full Catalog
                 <svg
                   className="w-4 h-4 group-hover:translate-x-1 transition-transform"
                   fill="none"
@@ -359,7 +359,7 @@ export default async function Home() {
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth={2}
+                    strokeWidth={2.5}
                     d="M9 5l7 7-7 7"
                   />
                 </svg>
@@ -376,31 +376,65 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ────────────────── SHOP BY SIZE ────────────────── */}
-      <section className="py-16 md:py-24 bg-gray-50">
+      {/* ────────────────── SHOP BY SIZE (BENTO LAYOUT) ────────────────── */}
+      <section className="py-16 md:py-24 bg-white border-t border-gray-100">
         <div className="container-main">
-          <SectionHeading
-            eyebrow="Find Your Fit"
-            title="Shop by Size"
-            sub="The perfect dimensions for every bedroom"
-          />
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-            {sizeCards.map((size, i) => (
-              <FadeCard key={size.label} delay={i * 0.09}>
-                <Link
-                  href={`/products?size=${size.label.toLowerCase()}`}
-                  className={`bg-gradient-to-br ${size.grad} rounded-2xl p-7 md:p-10 text-center border border-transparent ${size.border} hover:shadow-xl transition-all duration-300 hover:-translate-y-2 block group`}
-                >
-                  <h3 className="font-black text-4xl md:text-5xl text-gray-900 mb-2 group-hover:scale-110 transition-transform duration-300">
-                    {size.label}
-                  </h3>
-                  <p className="text-primary font-extrabold text-base mb-1">
-                    {size.dimensions}
-                  </p>
-                  <p className="text-sm text-gray-500">{size.desc}</p>
-                </Link>
-              </FadeCard>
-            ))}
+          <div className="flex flex-col md:flex-row items-end justify-between mb-12 gap-6">
+            <div>
+              <span className="text-xs font-black text-gray-400 uppercase tracking-widest">
+                Find Your Fit
+              </span>
+              <h2 className="text-3xl md:text-5xl font-black text-gray-900 tracking-tight mt-2">
+                Shop by Size
+              </h2>
+            </div>
+            <p className="text-gray-500 font-medium max-w-md md:text-right">
+              The perfect dimensions for every bedroom space, from cozy solos to luxurious family comforts.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+            {sizeCards.map((size, i) => {
+              const spanClass = 
+                i === 0 ? 'md:col-span-5' : 
+                i === 1 ? 'md:col-span-7' : 
+                i === 2 ? 'md:col-span-7' : 'md:col-span-5';
+
+              return (
+                <div key={size.label} className={spanClass}>
+                  <FadeCard delay={i * 0.1}>
+                    <Link
+                      href={`/products?size=${size.label.toLowerCase()}`}
+                      className={`relative flex flex-col justify-end bg-gradient-to-br ${size.grad} rounded-[32px] p-8 md:p-10 h-[280px] md:h-[320px] border border-transparent ${size.border} hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] transition-all duration-500 group overflow-hidden`}
+                    >
+                      <div className="absolute top-0 right-0 w-64 h-64 bg-white/40 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 group-hover:bg-white/60 transition-colors duration-500"></div>
+                      
+                      <div className="relative z-10 flex flex-col justify-between h-full">
+                        <div className="flex justify-between items-start">
+                          <span className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-white/60 backdrop-blur-sm text-gray-900 font-bold text-sm shadow-sm group-hover:bg-white transition-colors tracking-wider">
+                            {size.dimensions}
+                          </span>
+                          <div className="w-12 h-12 rounded-full bg-white/60 backdrop-blur-sm flex items-center justify-center group-hover:scale-110 group-hover:bg-white transition-all shadow-sm">
+                            <svg className="w-5 h-5 text-gray-900 transform group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                            </svg>
+                          </div>
+                        </div>
+                        
+                        <div className="mt-auto">
+                          <h3 className="font-black text-4xl md:text-[3.5rem] text-gray-900 tracking-tighter mb-2 group-hover:text-red-600 transition-colors leading-none">
+                            {size.label}
+                          </h3>
+                          <p className="text-gray-600 font-medium text-lg md:text-xl">
+                            {size.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </Link>
+                  </FadeCard>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
