@@ -17,7 +17,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   const isThisMonth = (d: Date) => d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
 
   const filteredInquiries = useMemo(() => {
-    return initialInquiries.filter(order => {
+    // ONLY process actual completed bills for analytics! Ignore raw WhatsApp leads completely.
+    const actualOrders = initialInquiries.filter(o => o.status?.toLowerCase() === 'completed');
+    
+    return actualOrders.filter(order => {
       if (!order.created_at) return false;
       const d = new Date(order.created_at);
       if (period === 'All Time') return true;
@@ -46,8 +49,9 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   const productCount: Record<string, number> = {};
 
   // For the cards that should always reflect Today/Month regardless of filter, we check initialInquiries. 
-  // Wait, let's make all cards respect the filter, except the ones that say "Today's Sales".
+  // We ONLY count orders that are completed!
   initialInquiries.forEach(order => {
+    if (order.status?.toLowerCase() !== 'completed') return;
     const amt = order.total_amount || 0;
     const d = new Date(order.created_at || new Date());
     if (isToday(d)) todaysSales += amt;
@@ -264,7 +268,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                   contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)', padding: '16px' }}
                   itemStyle={{ fontWeight: 900, color: '#dc2626', fontSize: '16px' }}
                   labelStyle={{ fontWeight: 800, color: '#6b7280', marginBottom: '8px', textTransform: 'uppercase', fontSize: '10px', letterSpacing: '0.05em' }}
-                  formatter={(value: number) => [`₹${value.toLocaleString('en-IN')}`, 'Revenue']}
+                  formatter={(value: any) => [`₹${Number(value).toLocaleString('en-IN')}`, 'Revenue']}
                 />
                 <Area 
                   type="monotone" 
@@ -306,7 +310,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                 <RechartsTooltip 
                   contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}
                   itemStyle={{ fontWeight: 900 }}
-                  formatter={(value: number) => [`₹${value.toLocaleString('en-IN')}`, 'Revenue']}
+                  formatter={(value: any) => [`₹${Number(value).toLocaleString('en-IN')}`, 'Revenue']}
                 />
                 <Legend 
                   verticalAlign="bottom" 

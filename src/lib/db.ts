@@ -1,5 +1,12 @@
 import { Product, Size } from '@/types';
 import { createClient } from '@/lib/supabase/server';
+import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
+
+// Secure admin client bypassing RLS
+const supabaseAdmin = createSupabaseAdmin(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
 export async function getProductsFromDB(): Promise<Product[]> {
   const supabase = await createClient();
@@ -100,28 +107,55 @@ export async function updateProductInDB(updatedProduct: Product) {
 }
 
 export async function getOrdersFromDB() {
-  const supabase = await createClient();
-  const { data: inquiries, error } = await supabase
-    .from('inquiries')
-    .select('*, inquiry_items(*)');
+  const { data: orders, error } = await supabaseAdmin
+    .from('orders')
+    .select('*, order_items(*)');
   
   if (error) {
     console.error('Error fetching orders:', error);
     return [];
   }
-  return inquiries;
+  return orders;
 }
 
 export async function addOrderToDB(order: any) {
-  const supabase = await createClient();
-  
-  // 1. Insert into inquiries
-  const { data: inquiry, error: inquiryError } = await supabase
+  const { data: newOrder, error: orderError } = await supabaseAdmin
+    .from('orders')
+    .insert({
+      customer_name: order.customerName,
+      customer_phone: order.customerPhone,
+      notes: order.notes || order.customerAddress,
+      coupon_id: order.couponId,
+      discount_amount: order.discountAmount,
+      total_amount: order.totalAmount,
+      status: order.status || 'Completed',
+      user_id: order.userId
+    })
+    .select()
+    .single();
+
+  if (orderError) throw new Error(orderError.message);
+
+  const itemsToInsert = order.items.map((item: any) => ({
+    order_id: newOrder.id,
+    variant_id: item.productId,
+    quantity: item.quantity,
+    unit_price: item.price
+  }));
+
+  const { error: itemsError } = await supabaseAdmin.from('order_items').insert(itemsToInsert);
+  if (itemsError) throw new Error(itemsError.message);
+
+  return newOrder;
+}
+
+export async function addInquiryToDB(order: any) {
+  const { data: inquiry, error: inquiryError } = await supabaseAdmin
     .from('inquiries')
     .insert({
       customer_name: order.customerName,
       customer_phone: order.customerPhone,
-      notes: order.customerAddress,
+      notes: order.notes || order.customerAddress,
       coupon_id: order.couponId,
       discount_amount: order.discountAmount,
       total_amount: order.totalAmount,
@@ -131,12 +165,8 @@ export async function addOrderToDB(order: any) {
     .select()
     .single();
 
-  if (inquiryError) {
-    console.error('Error inserting inquiry:', inquiryError);
-    throw new Error(inquiryError.message);
-  }
+  if (inquiryError) throw new Error(inquiryError.message);
 
-  // 2. Insert items
   const itemsToInsert = order.items.map((item: any) => ({
     inquiry_id: inquiry.id,
     variant_id: item.productId,
@@ -144,26 +174,18 @@ export async function addOrderToDB(order: any) {
     unit_price: item.price
   }));
 
-  const { error: itemsError } = await supabase
-    .from('inquiry_items')
-    .insert(itemsToInsert);
-
-  if (itemsError) {
-    console.error('Error inserting inquiry items:', itemsError);
-    throw new Error(itemsError.message);
-  }
+  const { error: itemsError } = await supabaseAdmin.from('inquiry_items').insert(itemsToInsert);
+  if (itemsError) throw new Error(itemsError.message);
 
   return inquiry;
 }
 
 export async function updateOrderStatusInDB(orderId: string, status: string) {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from('inquiries')
-    .update({ status })
-    .eq('id', orderId);
+  const { error } = await supabaseAdmin.from('orders').update({ status }).eq('id', orderId);
+  if (error) throw new Error(error.message);
+}
 
-  if (error) {
-    throw new Error(error.message);
-  }
+export async function updateInquiryStatusInDB(inquiryId: string, status: string) {
+  const { error } = await supabaseAdmin.from('inquiries').update({ status }).eq('id', inquiryId);
+  if (error) throw new Error(error.message);
 }

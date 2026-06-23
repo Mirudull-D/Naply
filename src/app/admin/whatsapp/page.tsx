@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
+import { updateInquiryStatusAction } from '@/app/actions/orderActions';
 
 type RequestStatus = 'Pending' | 'Contacted' | 'Completed';
 
@@ -161,15 +162,14 @@ export default function WhatsAppCenterPage() {
     // Update local state optimistically
     setRequests(requests.map(r => r.id === id ? { ...r, status: newStatus } : r));
     
-    // Update in Supabase
-    const { error } = await supabase
-      .from('inquiries')
-      .update({ status: newStatus })
-      .eq('id', id);
+    // Update securely via Server Action
+    const res = await updateInquiryStatusAction(id, newStatus);
       
-    if (error) {
-      console.error('Error updating status:', error);
-      // Revert on error could be implemented here
+    if (!res.success) {
+      console.error('Error updating status:', res.error);
+      alert('Failed to update status. Reverting.');
+      // Revert on error
+      fetchInquiries();
     }
   };
 

@@ -68,7 +68,7 @@ export default async function AdminDashboard() {
         {/* Detailed Orders Section */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-            <h2 className="text-lg font-bold text-gray-900">Recent WhatsApp Orders</h2>
+            <h2 className="text-lg font-bold text-gray-900">Recent POS Orders</h2>
             <div className="flex gap-2">
               <span className="px-3 py-1 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-600 shadow-sm cursor-pointer hover:bg-gray-50 transition-colors">All</span>
               <span className="px-3 py-1 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-600 shadow-sm cursor-pointer hover:bg-gray-50 transition-colors">Pending</span>
@@ -97,34 +97,28 @@ export default async function AdminDashboard() {
                     </td>
                   </tr>
                 ) : (
-                  [...orders].reverse().map((order: any) => (
+                  [...orders].map((order: any) => (
                     <tr key={order.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
-                        <div className="font-bold text-gray-900">{order.id}</div>
-                        <div className="text-xs text-gray-500 mt-1">{new Date(order.createdAt).toLocaleString()}</div>
+                        <div className="font-bold text-gray-900 truncate max-w-[120px]" title={order.id}>INV-{order.id.split('-')[0].toUpperCase()}</div>
+                        <div className="text-xs text-gray-500 mt-1">{new Date(order.created_at).toLocaleString()}</div>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="font-medium text-gray-900">{order.customerName}</div>
-                        <div className="text-xs text-gray-500 mt-1 capitalize">{order.method}</div>
+                        <div className="font-medium text-gray-900">{order.customer_name || 'Walk-in'}</div>
+                        <div className="text-xs text-gray-500 mt-1">{order.customer_phone || 'N/A'}</div>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="text-sm text-gray-700 space-y-1">
-                          {order.items?.map((item: any, i: number) => (
-                            <div key={i} className="flex gap-2 items-center">
-                              <span className="font-bold text-gray-400">{item.quantity}x</span>
-                              <span className="font-medium truncate max-w-[150px]" title={item.productName}>{item.productName}</span>
-                              <span className="text-xs text-gray-400 border border-gray-200 px-1.5 py-0.5 rounded bg-white">
-                                {item.sizeLabel || 'Custom'}
-                              </span>
-                            </div>
-                          ))}
+                        <div className="text-xs text-gray-700 whitespace-pre-line max-h-20 overflow-y-auto w-64">
+                          {order.notes || 'No details'}
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="font-bold text-gray-900">₹{order.totalAmount?.toLocaleString('en-IN')}</div>
+                        <div className="font-bold text-gray-900">₹{(order.total_amount || 0).toLocaleString('en-IN')}</div>
                       </td>
                       <td className="px-6 py-4">
-                        <StatusDropdown orderId={order.id} currentStatus={order.status} />
+                        <span className="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-md text-xs font-bold uppercase border border-emerald-200/50 inline-block">
+                          {order.status || 'Completed'}
+                        </span>
                       </td>
                     </tr>
                   ))

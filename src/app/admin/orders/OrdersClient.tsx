@@ -52,12 +52,9 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
     return true;
   });
 
-  // Display newest orders at the top (sort by year descending, then by invoice number descending)
+  // Display newest orders at the top
   const displayOrders = [...filteredOrders].sort((a, b) => {
-    if (a.invoice_year !== b.invoice_year) {
-      return parseInt(b.invoice_year) - parseInt(a.invoice_year);
-    }
-    return b.invoice_number - a.invoice_number;
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
 
   const formatDate = (isoString: string) => {
@@ -182,9 +179,9 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
             </thead>
             <tbody className="divide-y divide-gray-100">
               {displayOrders.length > 0 ? (
-                displayOrders.map((order, i) => {
+                displayOrders.map((order: any, i) => {
                   const type = getBillType(order.notes);
-                  const invoiceString = `INV-${order.invoice_year}-${order.invoice_number.toString().padStart(4, '0')}`;
+                  const invoiceString = `INV-${order.id?.split('-')[0].toUpperCase()}`;
                   return (
                     <tr key={order.id} className="hover:bg-red-50/30 transition-colors">
                       <td className="p-5 text-xs font-bold text-red-600">{invoiceString}</td>
@@ -200,8 +197,8 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
                       <td className="p-5 text-xs font-semibold text-gray-400">{order.coupon_id || '—'}</td>
                       <td className="p-5 text-xs font-semibold text-gray-400">{order.discount_amount ? `₹${order.discount_amount}` : '—'}</td>
                       <td className="p-5 text-xs font-semibold text-gray-400">—</td>
-                      <td className="p-5 text-sm font-extrabold text-gray-900">₹{order.total_amount?.toLocaleString('en-IN') || 0}</td>
-                      <td className="p-5 text-xs font-semibold text-gray-600">{formatDate(order.created_at)}</td>
+                      <td className="p-5 text-xs font-bold text-gray-800">₹{(order.total_amount || 0).toLocaleString('en-IN')}</td>
+                      <td className="p-5 text-xs font-semibold text-gray-500 whitespace-nowrap">{formatDate(order.created_at)}</td>
                       <td className="p-5 text-center">
                         <span className="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase border border-emerald-200/50">
                           {order.status || 'Completed'}

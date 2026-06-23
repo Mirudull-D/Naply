@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { useUserStore } from '@/store/userStore';
 import { supabase } from '@/lib/supabase/client';
-import { placeOrderAction } from '@/app/actions/orderActions';
+import { placeInquiryAction } from '@/app/actions/orderActions';
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, totalPrice, clearCart } = useCart();
@@ -205,7 +205,7 @@ export default function CartPage() {
     };
 
     try {
-      const res = await placeOrderAction(orderData);
+      const res = await placeInquiryAction(orderData);
       if (res.success) {
         clearCart();
         setIsPlacingOrder(false);

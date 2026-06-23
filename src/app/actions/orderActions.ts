@@ -1,12 +1,13 @@
 'use server';
 
-import { addOrderToDB, getOrdersFromDB, updateOrderStatusInDB } from '@/lib/db';
+import { addOrderToDB, getOrdersFromDB, updateOrderStatusInDB, addInquiryToDB, updateInquiryStatusInDB } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 export async function placeOrderAction(orderData: any) {
   try {
     await addOrderToDB(orderData);
-    revalidatePath('/admin');
+    revalidatePath('/admin/orders');
+    revalidatePath('/admin/analytics');
     revalidatePath('/user');
     return { success: true };
   } catch (error) {
@@ -15,14 +16,36 @@ export async function placeOrderAction(orderData: any) {
   }
 }
 
+export async function placeInquiryAction(orderData: any) {
+  try {
+    await addInquiryToDB(orderData);
+    revalidatePath('/admin/whatsapp');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to place inquiry:', error);
+    return { success: false, error: 'Failed to place inquiry' };
+  }
+}
+
 export async function updateOrderStatusAction(orderId: string, status: string) {
   try {
     await updateOrderStatusInDB(orderId, status);
-    revalidatePath('/admin');
+    revalidatePath('/admin/orders');
     return { success: true };
   } catch (error) {
     console.error('Failed to update order:', error);
     return { success: false, error: 'Failed to update order' };
+  }
+}
+
+export async function updateInquiryStatusAction(inquiryId: string, status: string) {
+  try {
+    await updateInquiryStatusInDB(inquiryId, status);
+    revalidatePath('/admin/whatsapp');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to update inquiry:', error);
+    return { success: false, error: 'Failed to update inquiry' };
   }
 }
 

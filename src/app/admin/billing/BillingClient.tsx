@@ -356,6 +356,7 @@ export default function BillingClient() {
       totalAmount: finalTotal,
       userId: null,
       status: 'Completed',
+      notes: `${message}\nBILL TYPE: ${billingMode.toUpperCase()}`,
       items: items.filter(i => i.variantId).map(i => ({
         productId: i.variantId,
         quantity: i.quantity,

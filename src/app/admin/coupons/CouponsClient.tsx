@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
+import { addCouponAction, toggleCouponStatusAction, deleteCouponAction } from '@/app/actions/couponActions';
 
 export default function CouponsClient({ initialCoupons }: { initialCoupons: any[] }) {
   const router = useRouter();
@@ -26,7 +27,6 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: any[
   const refreshCoupons = async () => {
     const { data } = await supabase.from('coupons').select('*').order('created_at', { ascending: false });
     if (data) setCoupons(data);
-    router.refresh();
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -34,38 +34,45 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: any[
     if (!code || !discount) return alert('Code and Discount are required');
 
     setIsSubmitting(true);
-    const { error } = await supabase.from('coupons').insert({
-      code: code.toUpperCase(),
-      percentage: Number(discount),
-      min_order_value: minOrder ? Number(minOrder) : null,
-      expiry_date: expiryDate ? new Date(expiryDate).toISOString() : null,
-      usage_limit: usageLimit ? Number(usageLimit) : null,
-      is_active: true
-    });
-
-    setIsSubmitting(false);
-
-    if (error) {
-      alert('Error creating coupon: ' + error.message);
-    } else {
+    
+    try {
+      await addCouponAction({
+        code: code.toUpperCase(),
+        percentage: Number(discount),
+        min_order_value: minOrder ? Number(minOrder) : null,
+        expiry_date: expiryDate ? new Date(expiryDate).toISOString() : null,
+        usage_limit: usageLimit ? Number(usageLimit) : null,
+      });
       setCode('');
       setDiscount('');
       setMinOrder('');
       setExpiryDate('');
       setUsageLimit('');
-      refreshCoupons();
+      await refreshCoupons();
+    } catch (error: any) {
+      alert('Error creating coupon: ' + error.message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const toggleStatus = async (id: string, currentStatus: boolean) => {
-    await supabase.from('coupons').update({ is_active: !currentStatus }).eq('id', id);
-    refreshCoupons();
+    try {
+      await toggleCouponStatusAction(id, !currentStatus);
+      await refreshCoupons();
+    } catch (err: any) {
+      alert('Error updating: ' + err.message);
+    }
   };
 
   const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this coupon?')) {
-      await supabase.from('coupons').delete().eq('id', id);
-      refreshCoupons();
+      try {
+        await deleteCouponAction(id);
+        await refreshCoupons();
+      } catch (err: any) {
+        alert('Error deleting: ' + err.message);
+      }
     }
   };
 
