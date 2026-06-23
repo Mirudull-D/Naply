@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -205,6 +205,7 @@ export type Database = {
           name: string
           updated_at: string | null
           warranty_years: number | null
+          discount_percentage: number | null
         }
         Insert: {
           created_at?: string | null
@@ -215,6 +216,7 @@ export type Database = {
           name: string
           updated_at?: string | null
           warranty_years?: number | null
+          discount_percentage?: number | null
         }
         Update: {
           created_at?: string | null
@@ -225,6 +227,7 @@ export type Database = {
           name?: string
           updated_at?: string | null
           warranty_years?: number | null
+          discount_percentage?: number | null
         }
         Relationships: [
           {

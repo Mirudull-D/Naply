@@ -27,6 +27,7 @@ export interface Size {
   label: string;
   dimensions: string;
   price: number;
+  originalPrice?: number;
   inStock: boolean;
 }
 
