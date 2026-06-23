@@ -70,7 +70,7 @@ export default async function ProductsPage({
 
   return (
     <div>
-      <div className="bg-[#fcfcfc] border-b border-gray-100 py-10 md:py-14">
+      <div className="bg-[#fcfcfc] border-b border-gray-100 pt-8 pb-6 md:pt-10 md:pb-8">
         <div className="container-main">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
@@ -89,7 +89,7 @@ export default async function ProductsPage({
         </div>
       </div>
 
-      <div className="container-main py-8 md:py-12">
+      <div className="container-main py-6 md:py-8">
         <div className="flex flex-col lg:flex-row gap-8">
           <aside className="lg:w-64 shrink-0">
             <div className="bg-white rounded-xl border border-gray-200 p-5 sticky top-28">

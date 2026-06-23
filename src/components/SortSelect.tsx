@@ -27,7 +27,7 @@ function SortSelectInner({ currentSort }: SortSelectProps) {
     <select
       value={currentSort}
       onChange={(e) => handleChange(e.target.value)}
-      className="bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
+      className="bg-white border border-gray-200 text-gray-900 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
     >
       <option value="featured" className="text-gray-900">Featured</option>
       <option value="price-asc" className="text-gray-900">Price: Low to High</option>
@@ -40,7 +40,7 @@ function SortSelectInner({ currentSort }: SortSelectProps) {
 
 export default function SortSelect(props: SortSelectProps) {
   return (
-    <Suspense fallback={<div className="w-36 h-9 bg-white/10 rounded-lg" />}>
+    <Suspense fallback={<div className="w-36 h-9 bg-gray-100 rounded-lg animate-pulse" />}>
       <SortSelectInner {...props} />
     </Suspense>
   );
