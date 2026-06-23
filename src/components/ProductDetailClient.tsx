@@ -30,7 +30,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
 
   return (
     <div className="bg-white min-h-screen">
-      <div className="container-main py-10 md:py-24">
+      <div className="container-main pt-4 pb-10 md:pt-6 md:pb-24">
         <div className="flex flex-col lg:flex-row gap-16 lg:gap-40 xl:gap-48 items-start">
           
           {/* Left: Minimal Image Gallery (Sticky) */}
@@ -142,9 +142,10 @@ export default function ProductDetailClient({ product }: { product: Product }) {
             <div className="flex flex-col sm:flex-row gap-4 mb-16">
               <button
                 onClick={() => setModalOpen(true)}
-                className="w-full bg-gray-900 hover:bg-black text-white font-semibold py-5 px-8 rounded-full transition-all duration-300 text-lg flex items-center justify-center gap-3 hover:-translate-y-0.5"
+                className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-5 px-8 rounded-full transition-all duration-300 text-lg flex items-center justify-center gap-3 shadow-xl shadow-red-600/30 hover:shadow-red-600/50 hover:-translate-y-0.5 group"
               >
-                Select Size & Add to Cart
+                <span>Select Size & Add to Cart</span>
+                <svg className="w-5 h-5 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
               </button>
             </div>
 

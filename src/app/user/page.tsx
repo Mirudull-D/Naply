@@ -15,7 +15,6 @@ export default function UserDashboardPage() {
   useEffect(() => {
     setIsClient(true);
     if (user) {
-      // In production, we'd fetch orders based on user.id or email via Supabase
       const userNameForOrders = profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Valued Customer';
       getUserOrdersAction(userNameForOrders).then(setOrders);
     }
@@ -31,78 +30,93 @@ export default function UserDashboardPage() {
   if (!user) return null;
 
   const displayName = profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Valued Customer';
+  const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Header Banner */}
-      <div className="container-main pt-20 pb-10 md:pt-32 md:pb-16 border-b border-gray-100">
-        <h1 className="text-5xl md:text-7xl font-light text-gray-900 tracking-tight">My Account</h1>
-        <p className="text-gray-500 mt-4 text-xl font-light">Hi, {displayName}</p>
-        <p className="text-gray-400 mt-1 text-sm">{user.email}</p>
+    <div className="min-h-screen bg-[#fdfaf9] pb-20">
+      {/* Premium Header Banner */}
+      <div className="relative bg-white pt-8 pb-8 md:pt-10 md:pb-10 border-b border-gray-100 overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-red-50 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/3 opacity-60"></div>
+        <div className="container-main relative z-10">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex flex-col md:flex-row items-center md:items-end gap-6">
+              <div className="w-20 h-20 md:w-24 md:h-24 rounded-full overflow-hidden bg-gradient-to-br from-red-100 to-red-50 border-[3px] border-white shadow-xl shadow-red-900/5 flex items-center justify-center shrink-0">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="User Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-3xl font-extrabold text-red-600">
+                    {displayName.charAt(0).toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <div className="text-center md:text-left">
+                <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-2">
+                  My Account
+                </h1>
+                <p className="text-slate-600 text-base md:text-lg font-medium">Welcome back, {displayName}</p>
+                <p className="text-slate-400 mt-1 text-xs font-medium">{user.email}</p>
+              </div>
+            </div>
+            
+            <button onClick={handleLogout} className="flex items-center gap-2 px-6 py-2.5 bg-white border border-gray-200 text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 rounded-full font-bold transition-all shadow-sm">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+              Logout
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="container-main py-12 md:py-24">
-        <div className="flex flex-col lg:flex-row gap-16 lg:gap-32 items-start">
-          
-          {/* Sidebar */}
-          <div className="w-full lg:w-1/4">
-            <nav className="flex flex-col space-y-6">
-              <a href="#orders" className="text-lg font-medium text-gray-900 flex items-center gap-4 transition-colors">
-                <span className="w-1.5 h-1.5 rounded-full bg-gray-900"></span>
-                My Orders
-              </a>
-              <button onClick={handleLogout} className="text-lg font-medium text-gray-400 hover:text-gray-900 text-left flex items-center gap-4 transition-colors">
-                <span className="w-1.5 h-1.5 rounded-full bg-transparent"></span>
-                Logout
-              </button>
-            </nav>
-          </div>
-
+      <div className="container-main py-8 md:py-12">
+        <div className="max-w-5xl mx-auto">
           {/* Main Content Area */}
-          <div className="w-full lg:w-3/4">
+          <div className="w-full">
             <section id="orders">
-              <div className="flex items-end justify-between mb-12">
-                <h2 className="text-3xl md:text-4xl font-light text-gray-900 tracking-tight">
+              <div className="flex items-end justify-between mb-8">
+                <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
                   Order History
                 </h2>
-                <span className="text-xs font-bold text-gray-400 tracking-[0.2em] uppercase">{orders.length} order{orders.length !== 1 && 's'}</span>
+                <span className="text-xs font-bold text-slate-400 tracking-widest uppercase bg-white px-3 py-1 rounded-full shadow-sm border border-gray-100">
+                  {orders.length} Order{orders.length !== 1 && 's'}
+                </span>
               </div>
               
               {orders.length === 0 ? (
-                <div className="bg-[#f8f9fa] rounded-[2.5rem] p-12 md:p-24 text-center">
-                  <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-8 shadow-sm">
-                    <svg className="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                <div className="relative bg-white rounded-[2rem] p-8 md:p-12 text-center border border-gray-100 shadow-sm overflow-hidden group">
+                  <div className="absolute inset-0 bg-gradient-to-br from-red-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                  <div className="relative z-10 w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner shadow-red-100 group-hover:scale-110 transition-transform duration-500">
+                    <svg className="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                   </div>
-                  <h3 className="text-2xl md:text-3xl font-light text-gray-900 mb-4 tracking-tight">No orders yet.</h3>
-                  <p className="text-gray-500 mb-12 max-w-md mx-auto font-light leading-relaxed text-lg">
-                    When you place an order via WhatsApp or our secure checkout, it will appear here so you can easily track its status.
+                  <h3 className="relative z-10 text-xl md:text-2xl font-extrabold text-slate-900 mb-3 tracking-tight">No orders yet</h3>
+                  <p className="relative z-10 text-slate-500 mb-8 max-w-md mx-auto font-medium text-base">
+                    When you place an order via WhatsApp or our secure checkout, it will appear here so you can track it.
                   </p>
                   <Link 
                     href="/products" 
-                    className="inline-flex items-center justify-center gap-3 bg-gray-900 hover:bg-black text-white font-medium py-4 px-10 rounded-full transition-all hover:-translate-y-0.5"
+                    className="relative z-10 inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full transition-all shadow-lg shadow-red-600/30 hover:shadow-red-600/50 active:scale-95 group/btn"
                   >
-                    Browse Mattresses
+                    <span>Browse Mattresses</span>
+                    <svg className="w-5 h-5 transform group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
                   </Link>
                 </div>
               ) : (
-                <div className="space-y-8">
+                <div className="space-y-6">
                   {[...orders].reverse().map(order => (
-                    <div key={order.id} className="bg-white border border-gray-100 rounded-[2rem] p-8 md:p-10 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-300">
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 pb-8 border-b border-gray-100">
+                    <div key={order.id} className="bg-white border border-gray-100 rounded-[2rem] p-8 md:p-10 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] transition-all duration-300">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 pb-8 border-b border-gray-50">
                         <div>
-                          <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mb-2">Order {order.id}</p>
-                          <p className="text-lg text-gray-900 font-light">Placed on {new Date(order.createdAt).toLocaleDateString()}</p>
+                          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Order #{order.id}</p>
+                          <p className="text-slate-600 font-medium">Placed on {new Date(order.createdAt).toLocaleDateString()}</p>
                         </div>
                         <div className="flex flex-col md:items-end gap-3">
                           <div className="text-left md:text-right">
-                            <p className="text-2xl font-medium text-gray-900">₹{order.totalAmount?.toLocaleString('en-IN')}</p>
+                            <p className="text-2xl font-extrabold text-slate-900">₹{order.totalAmount?.toLocaleString('en-IN')}</p>
                           </div>
-                          <div className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.1em] ${
-                            order.status === 'Pending' ? 'bg-yellow-50 text-yellow-700' :
-                            order.status === 'Processing' ? 'bg-blue-50 text-blue-700' :
-                            order.status === 'Completed' ? 'bg-green-50 text-green-700' :
-                            order.status === 'Cancelled' ? 'bg-red-50 text-red-700' :
-                            'bg-gray-50 text-gray-700'
+                          <div className={`px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm ${
+                            order.status === 'Pending' ? 'bg-amber-50 text-amber-600 border border-amber-100' :
+                            order.status === 'Processing' ? 'bg-blue-50 text-blue-600 border border-blue-100' :
+                            order.status === 'Completed' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' :
+                            order.status === 'Cancelled' ? 'bg-rose-50 text-rose-600 border border-rose-100' :
+                            'bg-slate-50 text-slate-600 border border-slate-100'
                           }`}>
                             {order.status}
                           </div>
@@ -115,19 +129,21 @@ export default function UserDashboardPage() {
                           const height = parts[1] ? ` x ${parts[1]} inch` : '';
                           return (
                             <div key={i} className="flex justify-between items-start text-sm group">
-                              <div className="flex gap-6">
-                                <span className="font-medium text-gray-400 mt-0.5">{item.quantity}x</span>
+                              <div className="flex gap-4 items-start">
+                                <span className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 font-bold text-slate-600 text-xs shrink-0">
+                                  {item.quantity}x
+                                </span>
                                 <div>
-                                  <p className="font-medium text-gray-900 text-base">{item.productName}</p>
-                                  <p className="text-gray-500 mt-1 font-light">
-                                    {item.sizeLabel} • {dims}{height}
+                                  <p className="font-bold text-slate-900 text-base">{item.productName}</p>
+                                  <p className="text-slate-500 mt-1 font-medium">
+                                    {item.sizeLabel} <span className="mx-1.5 text-slate-300">•</span> {dims}{height}
                                   </p>
                                 </div>
                               </div>
-                              <div className="text-right">
-                                <span className="font-medium text-gray-900 text-base">₹{(item.price * item.quantity).toLocaleString('en-IN')}</span>
+                              <div className="text-right shrink-0">
+                                <span className="font-bold text-slate-900 text-base">₹{(item.price * item.quantity).toLocaleString('en-IN')}</span>
                                 {item.quantity > 1 && (
-                                  <p className="text-gray-400 text-xs mt-1 font-light">₹{item.price.toLocaleString('en-IN')} each</p>
+                                  <p className="text-slate-400 text-xs mt-1 font-medium">₹{item.price.toLocaleString('en-IN')} each</p>
                                 )}
                               </div>
                             </div>
