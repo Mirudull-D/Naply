@@ -2,11 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
+import { placeOrderAction } from '@/app/actions/orderActions';
 
 interface DBProduct {
   id: string;
   name: string;
   category: string; // 'Foam' | 'Coir' | 'Spring' | 'Latex' | 'Pillows' | 'Bedspreads' | 'Other'
+  imageUrl?: string;
   variants: {
     id: string;
     size_name: string;
@@ -22,6 +24,7 @@ interface OrderItem {
   quantity: number;
   variantId?: string;
   productId?: string;
+  imageUrl?: string;
 }
 
 export default function BillingClient() {
@@ -29,6 +32,10 @@ export default function BillingClient() {
   const [phone, setPhone] = useState('');
   const [items, setItems] = useState<OrderItem[]>([{ name: '', price: 0, quantity: 1 }]);
   const [billingMode, setBillingMode] = useState<'offline' | 'online'>('offline');
+  const [manualDiscountType, setManualDiscountType] = useState<'%' | 'flat'>('flat');
+  const [manualDiscountValue, setManualDiscountValue] = useState<number>(0);
+  const [deliveryFee, setDeliveryFee] = useState<number>(0);
+  const [amountReceived, setAmountReceived] = useState<number>(0);
 
   // Database products & coupons state
   const [dbProducts, setDbProducts] = useState<DBProduct[]>([]);
@@ -42,6 +49,9 @@ export default function BillingClient() {
   const [modalStep, setModalStep] = useState<'category' | 'product' | 'variant'>('category');
   const [modalSelectedCategory, setModalSelectedCategory] = useState<string | null>(null);
   const [modalSelectedProduct, setModalSelectedProduct] = useState<DBProduct | null>(null);
+  const [modalSearchQuery, setModalSearchQuery] = useState('');
+  const [modalSelectedSizeName, setModalSelectedSizeName] = useState<string>('');
+  const [modalSelectedVariantId, setModalSelectedVariantId] = useState<string>('');
 
   // Fetch products and coupons on mount
   useEffect(() => {
@@ -54,6 +64,7 @@ export default function BillingClient() {
           .select(`
             *,
             materials ( name ),
+            product_images ( image_url, is_primary ),
             variants ( id, size_name, length, width, height, price, stock )
           `)
           .eq('is_active', true);
@@ -69,10 +80,15 @@ export default function BillingClient() {
             else if (matName.toLowerCase().includes('spring') || matName.toLowerCase().includes('hybrid')) category = 'Spring';
             else if (matName.toLowerCase().includes('latex')) category = 'Latex';
 
+            const pImages = m.product_images || [];
+            const primaryImg = pImages.find((img: any) => img.is_primary) || pImages[0];
+            const imageUrl = primaryImg ? primaryImg.image_url : undefined;
+
             mappedProducts.push({
               id: m.id,
               name: m.name,
               category,
+              imageUrl,
               variants: (m.variants || []).map((v: any) => ({
                 id: v.id,
                 size_name: v.size_name || 'Standard',
@@ -136,6 +152,9 @@ export default function BillingClient() {
       setCustomerName('');
       setPhone('');
       setSelectedCoupon('');
+      setManualDiscountValue(0);
+      setDeliveryFee(0);
+      setAmountReceived(0);
     }
   };
 
@@ -146,7 +165,7 @@ export default function BillingClient() {
   };
 
   // Batch update helper for product catalog selections to avoid asynchronous state race conditions
-  const selectProductVariant = (index: number, productName: string, variant: any, productId: string) => {
+  const selectProductVariant = (index: number, productName: string, variant: any, productId: string, imageUrl?: string) => {
     // Format name and dimensions on separate lines (\n)
     const displayName = `${productName}\n${variant.size_name} (${variant.dimensions})`;
     const newItems = [...items];
@@ -155,7 +174,8 @@ export default function BillingClient() {
       name: displayName,
       price: variant.price,
       variantId: variant.id,
-      productId: productId
+      productId: productId,
+      imageUrl: imageUrl
     };
     setItems(newItems);
   };
@@ -171,6 +191,9 @@ export default function BillingClient() {
     setModalStep('category');
     setModalSelectedCategory(null);
     setModalSelectedProduct(null);
+    setModalSearchQuery('');
+    setModalSelectedSizeName('');
+    setModalSelectedVariantId('');
     setIsModalOpen(true);
   };
 
@@ -180,6 +203,9 @@ export default function BillingClient() {
     setModalStep('category');
     setModalSelectedCategory(null);
     setModalSelectedProduct(null);
+    setModalSearchQuery('');
+    setModalSelectedSizeName('');
+    setModalSelectedVariantId('');
   };
 
   const handleModalBack = () => {
@@ -262,7 +288,18 @@ export default function BillingClient() {
     }
   }
 
-  const finalTotal = Math.max(0, subtotal - discountAmount);
+  // Calculate manual discount
+  let manualDiscountAmount = 0;
+  if (manualDiscountValue > 0) {
+    if (manualDiscountType === '%') {
+      manualDiscountAmount = (subtotal * manualDiscountValue) / 100;
+    } else {
+      manualDiscountAmount = manualDiscountValue;
+    }
+  }
+
+  const totalDiscount = discountAmount + manualDiscountAmount;
+  const finalTotal = Math.max(0, subtotal - totalDiscount) + deliveryFee;
 
   const generateWhatsAppBill = () => {
     if (!phone) {
@@ -301,11 +338,44 @@ export default function BillingClient() {
     if (activeCouponObj && discountAmount > 0) {
       message += `Coupon Applied: ${activeCouponObj.code} (-₹${discountAmount.toLocaleString('en-IN')})\n`;
     }
+    if (manualDiscountAmount > 0) {
+      message += `Discount: -₹${manualDiscountAmount.toLocaleString('en-IN')}\n`;
+    }
+    if (deliveryFee > 0) {
+      message += `Delivery Fee: ₹${deliveryFee.toLocaleString('en-IN')}\n`;
+    }
     message += `*Total Amount: ₹${finalTotal.toLocaleString('en-IN')}*\n\n`;
     message += `Thank you for choosing Palani Bed House!`;
 
+    const orderData = {
+      customerName: customerName || 'Walk-in Customer',
+      customerPhone: cleanPhone,
+      customerAddress: `BILL TYPE: ${billingMode.toUpperCase()}`,
+      couponId: activeCouponObj?.id || null,
+      discountAmount: totalDiscount,
+      totalAmount: finalTotal,
+      userId: null,
+      status: 'Completed',
+      items: items.filter(i => i.variantId).map(i => ({
+        productId: i.variantId,
+        quantity: i.quantity,
+        price: i.price
+      }))
+    };
+
+    placeOrderAction(orderData).catch(err => console.error("Failed to save POS order", err));
+
     const whatsappUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
+
+    // Clear form automatically for the next bill
+    setItems([{ name: '', price: 0, quantity: 1 }]);
+    setCustomerName('');
+    setPhone('');
+    setSelectedCoupon('');
+    setManualDiscountValue(0);
+    setDeliveryFee(0);
+    setAmountReceived(0);
   };
 
   const categoriesList = ['Foam', 'Coir', 'Spring', 'Latex', 'Pillows', 'Bedspreads'];
@@ -313,39 +383,39 @@ export default function BillingClient() {
   const isPhoneValid = cleanPhoneInput.length === 10;
 
   return (
-    <div className="space-y-8 max-w-[1600px] mx-auto pb-16">
+    <div className="space-y-4 max-w-[1600px] mx-auto pb-8">
       {/* Title & Mode Switcher */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pb-6 border-b border-gray-150">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight flex items-center gap-3">
-            <span className="w-2.5 h-8 bg-primary rounded-full inline-block"></span>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-3 border-b border-gray-150">
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2">
+            <span className="w-1.5 h-6 bg-red-600 rounded-full inline-block shadow-[0_0_15px_rgba(220,38,38,0.5)]"></span>
             POS Billing Panel
           </h1>
-          <p className="text-gray-500 text-sm md:text-base mt-1 font-medium">Quick invoice generator & database synced checkout</p>
+          <p className="text-gray-500 text-xs hidden sm:block border-l pl-3 ml-1 mt-1 font-medium">Quick invoice generator & database synced checkout</p>
         </div>
         
         {/* Toggle Mode in Upper Right */}
-        <div className="flex items-center bg-gray-100 p-1.5 rounded-2xl border border-gray-250/80 shadow-inner shrink-0">
+        <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-250/80 shadow-inner shrink-0">
           <button
             onClick={() => setBillingMode('offline')}
-            className={`px-5 py-3 rounded-xl font-extrabold text-xs md:text-sm uppercase tracking-wider transition-all duration-200 flex items-center gap-2.5 ${
+            className={`px-3 py-1.5 rounded-lg font-extrabold text-[10px] md:text-xs uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 ${
               billingMode === 'offline'
                 ? 'bg-white text-gray-900 shadow-md border border-gray-200/50'
                 : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            <span className={`w-2.5 h-2.5 rounded-full bg-red-500 ${billingMode === 'offline' ? 'animate-pulse' : ''}`} />
+            <span className={`w-2 h-2 rounded-full bg-red-500 ${billingMode === 'offline' ? 'animate-pulse' : ''}`} />
             Offline (POS)
           </button>
           <button
             onClick={() => setBillingMode('online')}
-            className={`px-5 py-3 rounded-xl font-extrabold text-xs md:text-sm uppercase tracking-wider transition-all duration-200 flex items-center gap-2.5 ${
+            className={`px-3 py-1.5 rounded-lg font-extrabold text-[10px] md:text-xs uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 ${
               billingMode === 'online'
-                ? 'bg-white text-gray-900 shadow-md border border-gray-200/50'
+                ? 'bg-white text-gray-900 shadow-sm border border-gray-200/50'
                 : 'text-gray-500 hover:text-gray-900'
             }`}
           >
-            <span className={`w-2.5 h-2.5 rounded-full bg-green-500 ${billingMode === 'online' ? 'animate-pulse' : ''}`} />
+            <span className={`w-2 h-2 rounded-full bg-green-500 ${billingMode === 'online' ? 'animate-pulse' : ''}`} />
             Online Order
           </button>
         </div>
@@ -357,9 +427,9 @@ export default function BillingClient() {
         <div className="lg:col-span-8 space-y-6">
           
           {/* Customer Card */}
-          <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-lg">
+          <div className="bg-white p-6 rounded-3xl border-0 shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-gray-100">
             <h2 className="text-lg font-bold text-gray-900 mb-5 flex items-center gap-2.5">
-              <svg className="w-5.5 h-5.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5.5 h-5.5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>
               Customer Details
@@ -371,7 +441,7 @@ export default function BillingClient() {
                   type="text"
                   value={customerName}
                   onChange={e => setCustomerName(e.target.value)}
-                  className="w-full border border-gray-250 rounded-xl px-4 py-3.5 text-sm md:text-base focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all font-semibold"
+                  className="w-full border-0 bg-gray-50/50 rounded-xl px-4 py-3.5 text-sm md:text-base focus:ring-2 focus:ring-red-500/20 focus:bg-white outline-none transition-all font-semibold"
                   placeholder="Enter name"
                 />
               </div>
@@ -390,9 +460,14 @@ export default function BillingClient() {
                   <input
                     type="tel"
                     value={phone}
-                    onChange={e => setPhone(e.target.value)}
-                    className={`w-full border rounded-xl px-4 py-3.5 pr-10 text-sm md:text-base focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all font-semibold ${
-                      isPhoneValid ? 'border-green-300 bg-green-50/10' : 'border-gray-250'
+                    onChange={e => {
+                      const val = e.target.value.replace(/\D/g, '');
+                      if (val.length <= 10) {
+                        setPhone(val);
+                      }
+                    }}
+                    className={`w-full border-0 rounded-xl px-4 py-3.5 pr-10 text-sm md:text-base outline-none transition-all font-semibold ${
+                      isPhoneValid ? 'bg-green-50/50 focus:ring-2 focus:ring-green-500/20' : 'bg-gray-50/50 focus:ring-2 focus:ring-red-500/20 focus:bg-white'
                     }`}
                     placeholder="Enter 10-digit number"
                   />
@@ -409,10 +484,10 @@ export default function BillingClient() {
           </div>
 
           {/* Items Card */}
-          <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-lg flex flex-col min-h-[500px]">
+          <div className="bg-white p-6 rounded-3xl border-0 shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-gray-100 flex flex-col">
             <div className="flex justify-between items-center mb-5">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2.5">
-                <svg className="w-5.5 h-5.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5.5 h-5.5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
                 </svg>
                 Order Items
@@ -426,34 +501,36 @@ export default function BillingClient() {
                 </button>
                 <button
                   onClick={addCustomItem}
-                  className="text-xs md:text-sm bg-primary/10 text-primary font-bold px-4 py-2 rounded-xl hover:bg-primary/20 transition-all flex items-center gap-1.5 shadow-sm border border-primary/10"
+                  className="text-xs md:text-sm bg-red-50 text-red-600 font-bold px-4 py-2 rounded-xl hover:bg-red-100 transition-all flex items-center gap-1.5 shadow-sm border border-red-100"
                 >
                   + Add Custom Item
                 </button>
               </div>
             </div>
             
-            <div className="flex-1 overflow-y-auto space-y-4 pr-1 max-h-[440px]">
+            <div className="flex-1 space-y-4">
               {items.map((item, index) => {
                 const isCatalogProduct = !!item.variantId;
                 return (
                   <div 
                     key={index} 
-                    className={`flex flex-col sm:flex-row gap-4 items-start p-4 border rounded-2xl relative transition-all ${
+                    className={`flex flex-col sm:flex-row gap-4 items-start p-4 rounded-2xl transition-all ${
                       isCatalogProduct 
-                        ? 'bg-red-50/5 border-primary/20' 
-                        : 'bg-gray-50/70 border-gray-200'
+                        ? 'bg-red-50/30 border border-red-100' 
+                        : 'bg-gray-50/50 border border-gray-100'
                     }`}
                   >
-                    {isCatalogProduct && (
-                      <span className="absolute top-2 right-4 text-[9px] font-bold text-primary uppercase tracking-widest bg-red-50 border border-red-100 px-1.5 py-0.5 rounded-full">
-                        Catalog Synced
-                      </span>
-                    )}
 
                     {/* Catalog Selector Layout */}
                     <div className="flex-1 w-full">
-                      <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Item Name / Description</label>
+                      <label className="flex items-center gap-2 text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">
+                        Item Name / Description
+                        {isCatalogProduct && (
+                          <span className="text-[9px] font-bold text-red-600 uppercase tracking-widest bg-red-100 px-1.5 py-0.5 rounded-full">
+                            Catalog Synced
+                          </span>
+                        )}
+                      </label>
                       <div className="flex gap-2 relative items-start">
                         <textarea
                           value={item.name}
@@ -462,16 +539,17 @@ export default function BillingClient() {
                             if (item.variantId) {
                               updateItem(index, 'variantId', '');
                               updateItem(index, 'productId', '');
+                              updateItem(index, 'imageUrl', '');
                             }
                           }}
-                          className="flex-1 border border-gray-250 rounded-xl px-3 py-2 text-xs md:text-sm font-semibold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white resize-none h-[64px]"
+                          className="flex-1 border-0 bg-white shadow-sm ring-1 ring-gray-200 rounded-xl px-3 py-2 text-xs md:text-sm font-semibold focus:ring-2 focus:ring-red-500/20 outline-none transition-all resize-none h-[64px]"
                           placeholder="Type custom product description..."
                           rows={2}
                         />
                         <button
                           type="button"
                           onClick={() => openModal(index)}
-                          className="px-3.5 py-3.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition-colors"
+                          className="px-3.5 py-3.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-100 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition-colors"
                           title="Select Product from Database Catalog"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -489,7 +567,7 @@ export default function BillingClient() {
                         type="number"
                         value={item.price}
                         onChange={e => updateItem(index, 'price', Number(e.target.value))}
-                        className="w-full border border-gray-255 rounded-xl px-3 py-2.5 text-xs md:text-sm font-extrabold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white"
+                        className="w-full border-0 bg-white shadow-sm ring-1 ring-gray-200 rounded-xl px-3 py-2.5 text-xs md:text-sm font-extrabold focus:ring-2 focus:ring-red-500/20 outline-none transition-all"
                         min="0"
                       />
                     </div>
@@ -497,11 +575,11 @@ export default function BillingClient() {
                     {/* Quantity Selector */}
                     <div className="w-full sm:w-28 shrink-0">
                       <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Qty</label>
-                      <div className="flex items-center h-[38px] md:h-[42px] border border-gray-255 rounded-xl bg-white overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 focus-within:ring-primary">
+                      <div className="flex items-center h-[38px] md:h-[42px] bg-white shadow-sm border border-red-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-red-500/20">
                         <button
                           type="button"
                           onClick={() => updateItem(index, 'quantity', Math.max(1, item.quantity - 1))}
-                          className="w-9 h-full hover:bg-gray-100 flex items-center justify-center text-sm font-bold border-r border-gray-200"
+                          className="w-9 h-full hover:bg-red-50 flex items-center justify-center text-sm font-bold border-r border-red-100 text-red-600"
                         >
                           -
                         </button>
@@ -511,7 +589,7 @@ export default function BillingClient() {
                         <button
                           type="button"
                           onClick={() => updateItem(index, 'quantity', item.quantity + 1)}
-                          className="w-9 h-full hover:bg-gray-100 flex items-center justify-center text-sm font-bold border-l border-gray-200"
+                          className="w-9 h-full hover:bg-red-50 flex items-center justify-center text-sm font-bold border-l border-red-100 text-red-600"
                         >
                           +
                         </button>
@@ -538,18 +616,11 @@ export default function BillingClient() {
 
         {/* Right Column: Invoice Receipt Preview (Spans 4 columns) */}
         <div className="lg:col-span-4">
-          <div className="bg-white rounded-3xl border border-gray-250 shadow-xl overflow-hidden sticky top-24">
+          <div className="bg-white rounded-3xl border-0 shadow-[0_8px_30px_rgb(0,0,0,0.08)] ring-1 ring-gray-100 overflow-hidden sticky top-20">
             
-            {/* Receipt Header Style */}
-            <div className="bg-gradient-to-r from-gray-900 to-gray-800 text-white p-5 text-center relative">
-              <div className="text-[10px] font-extrabold uppercase tracking-widest text-primary mb-1">Palani Bed House</div>
-              <h2 className="text-base font-extrabold tracking-tight">Invoice Receipt</h2>
-              <span className="absolute bottom-[-10px] left-0 right-0 h-2 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white to-transparent"></span>
-            </div>
-
-            <div className="p-6 space-y-6">
+            <div className="p-4 space-y-4">
               {/* Receipt Info details */}
-              <div className="space-y-3.5 text-xs md:text-sm font-semibold text-gray-600 bg-gray-50/80 p-4 rounded-2xl border border-gray-150 relative">
+              <div className="space-y-2 text-xs md:text-sm font-semibold text-gray-600 bg-gray-50/80 p-3 rounded-2xl border border-gray-150 relative">
                 <div className="flex justify-between items-center">
                   <span className="text-gray-400 uppercase tracking-wider text-[10px]">Source</span>
                   <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase border ${
@@ -569,12 +640,17 @@ export default function BillingClient() {
               </div>
 
               {/* List of items in preview with clean spacing */}
-              <div className="space-y-4 max-h-[180px] overflow-y-auto pr-1">
+              <div className="space-y-3 max-h-[180px] overflow-y-auto pr-1">
                 {items.some(it => it.name) ? (
                   items.map((item, index) => item.name ? (
-                    <div key={index} className="flex justify-between items-start text-xs md:text-sm border-b border-gray-100 pb-3">
+                    <div key={index} className="flex gap-2 items-start text-xs border-b border-gray-100 pb-2">
+                      {item.imageUrl && (
+                        <div className="w-10 h-10 shrink-0 rounded-lg overflow-hidden bg-gray-50 border border-gray-100">
+                          <img src={item.imageUrl} alt="" className="w-full h-full object-cover" />
+                        </div>
+                      )}
                       <div className="text-gray-800 pr-3 min-w-0 flex-1">
-                        <span className="text-gray-450 font-bold mr-2 inline-block align-top">{item.quantity}x</span>
+                        <span className="text-gray-400 font-bold mr-2 inline-block align-top">{item.quantity}x</span>
                         <span className="font-semibold text-gray-700 inline-block align-top whitespace-pre-line leading-relaxed text-xs md:text-sm">{item.name}</span>
                       </div>
                       <div className="font-extrabold text-gray-900 shrink-0 align-top">₹{(item.price * item.quantity).toLocaleString('en-IN')}</div>
@@ -604,7 +680,7 @@ export default function BillingClient() {
                   {selectedCoupon && (
                     <button
                       onClick={() => setSelectedCoupon('')}
-                      className="px-3.5 py-2.5 text-xs md:text-sm font-bold bg-gray-100 hover:bg-gray-200 text-gray-655 rounded-xl transition-colors border border-gray-250"
+                      className="px-3.5 py-2.5 text-xs md:text-sm font-bold bg-gray-50 hover:bg-gray-100 text-gray-500 rounded-xl transition-colors border border-gray-200"
                     >
                       Clear
                     </button>
@@ -615,22 +691,99 @@ export default function BillingClient() {
                 )}
               </div>
 
+              {/* Manual Discount */}
+              <div className="border-t border-dashed border-gray-300 pt-4 space-y-3">
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Manual Discount</label>
+                <div className="flex gap-2">
+                  <select
+                    value={manualDiscountType}
+                    onChange={(e) => {
+                      const type = e.target.value as any;
+                      setManualDiscountType(type);
+                      if (type === '%' && manualDiscountValue > 100) {
+                        setManualDiscountValue(100);
+                      }
+                    }}
+                    className="w-20 bg-white border border-red-200 rounded-xl px-2 py-2 text-sm font-semibold focus:ring-2 focus:ring-red-500/20 outline-none"
+                  >
+                    <option value="%">%</option>
+                    <option value="flat">₹</option>
+                  </select>
+                  <input
+                    type="number"
+                    value={manualDiscountValue || ''}
+                    onChange={(e) => {
+                      let val = Number(e.target.value);
+                      if (manualDiscountType === '%' && val > 100) val = 100;
+                      setManualDiscountValue(val);
+                    }}
+                    placeholder="0"
+                    max={manualDiscountType === '%' ? 100 : undefined}
+                    className="flex-1 bg-white border border-red-200 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-red-500/20 outline-none text-right"
+                  />
+                </div>
+                {manualDiscountAmount > 0 && (
+                  <div className="text-[10px] font-extrabold text-green-700 mt-1">
+                    Discount: -₹{manualDiscountAmount.toLocaleString('en-IN')}
+                  </div>
+                )}
+              </div>
+
               {/* Price Calculations styled like a receipt */}
               <div className="border-t border-dashed border-gray-300 pt-4 space-y-3.5 text-xs md:text-sm">
                 <div className="flex justify-between font-semibold text-gray-500">
-                  <span>Subtotal</span>
+                  <span>Subtotal ({items.reduce((acc, it) => acc + (it.name ? it.quantity : 0), 0)} items)</span>
                   <span>₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
                 {activeCouponObj && discountAmount > 0 && (
-                  <div className="flex justify-between font-extrabold text-green-600 bg-green-50/50 p-2.5 rounded-xl border border-green-100">
-                    <span>Discount ({activeCouponObj.code})</span>
+                  <div className="flex justify-between font-extrabold text-green-700">
+                    <span>Coupon ({activeCouponObj.code})</span>
                     <span>- ₹{discountAmount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
+                {manualDiscountAmount > 0 && (
+                  <div className="flex justify-between font-extrabold text-green-700">
+                    <span>Discount ({manualDiscountType === '%' ? `${manualDiscountValue}%` : 'Flat'})</span>
+                    <span>- ₹{manualDiscountAmount.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+                
+                <div className="flex justify-between font-semibold text-gray-500 items-center">
+                  <span>Delivery</span>
+                  <input 
+                    type="number" 
+                    value={deliveryFee || ''} 
+                    onChange={e => setDeliveryFee(Number(e.target.value))}
+                    placeholder="0"
+                    className="w-20 bg-white border border-gray-250 rounded-lg px-2 py-1 text-right focus:ring-2 focus:ring-red-500/20 outline-none font-bold"
+                  />
+                </div>
+
                 <div className="border-t border-gray-200 pt-4 flex justify-between items-center">
                   <span className="font-extrabold text-gray-900 text-base uppercase tracking-wider">Grand Total</span>
-                  <span className="font-black text-primary text-2xl">₹{finalTotal.toLocaleString('en-IN')}</span>
+                  <span className="font-black text-gray-900 text-xl">₹{finalTotal.toLocaleString('en-IN')}</span>
                 </div>
+              </div>
+
+              {/* Cash Payment */}
+              <div className="border border-gray-200 bg-gray-50/50 rounded-2xl p-4 mt-2">
+                <h4 className="text-[10px] font-extrabold text-gray-500 uppercase tracking-widest mb-2">Cash Payment</h4>
+                <label className="block text-xs font-bold text-gray-600 mb-1.5">Amount Received (₹)</label>
+                <input
+                  type="number"
+                  value={amountReceived || ''}
+                  onChange={(e) => setAmountReceived(Number(e.target.value))}
+                  placeholder="0.00"
+                  className="w-full bg-white border border-red-200 rounded-xl px-4 py-3 text-lg font-black text-gray-800 focus:ring-2 focus:ring-red-500/20 outline-none"
+                />
+                {amountReceived > 0 && (
+                  <div className="mt-3 flex justify-between items-center text-sm">
+                    <span className="font-bold text-gray-500">Balance:</span>
+                    <span className={`font-black ${amountReceived >= finalTotal ? 'text-green-600' : 'text-red-500'}`}>
+                      ₹{(amountReceived - finalTotal).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Large CTA Button */}
@@ -638,8 +791,8 @@ export default function BillingClient() {
                 onClick={generateWhatsAppBill}
                 className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-extrabold py-4 px-6 rounded-2xl transition-all shadow-md flex items-center justify-center gap-2.5 text-xs md:text-sm uppercase tracking-wider transform hover:scale-[1.01] active:scale-[0.99]"
               >
-                <svg className="w-6 h-6 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.898-4.45 9.898-9.898 0-5.448-4.45-9.898-9.898-9.898-5.448 0-9.898 4.45-9.898 9.898 0 2.071.558 3.993 1.583 5.602l-.639 2.336 2.455-.632zm7.25-10.378c-.287-.64-.593-.652-.867-.663-.255-.01-.548-.01-.842-.01-.295 0-.773.111-1.176.553-.404.441-1.545 1.509-1.545 3.676 0 2.167 1.583 4.264 1.803 4.558.22.294 3.109 4.747 7.535 6.661.424.183.755.293 1.013.375.426.136.814.116 1.121.07.346-.051 1.066-.436 1.217-.857.152-.421.152-.781.106-.857-.046-.076-.172-.122-.392-.232-.22-.111-1.306-.644-1.507-.718-.201-.074-.348-.111-.495.111-.147.222-.57.718-.698.866-.128.148-.256.166-.476.055-.22-.111-.933-.344-1.776-1.1-1.026-.917-1.718-2.049-1.92-2.392-.201-.343-.021-.528.09-.638.1-.1.22-.259.33-.389.111-.13.147-.222.22-.37.074-.148.037-.278-.018-.389-.055-.111-.495-1.193-.678-1.634z" />
+                <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z" />
                 </svg>
                 Send Bill via WhatsApp
               </button>
@@ -658,7 +811,7 @@ export default function BillingClient() {
             {/* Modal Header */}
             <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
               <div>
-                <span className="text-[10px] font-bold text-primary uppercase tracking-widest">
+                <span className="text-[10px] font-bold text-red-600 uppercase tracking-widest">
                   Step {modalStep === 'category' ? '1 of 3' : modalStep === 'product' ? '2 of 3' : '3 of 3'}
                 </span>
                 <h3 className="text-base font-extrabold text-gray-900 mt-0.5">
@@ -692,7 +845,7 @@ export default function BillingClient() {
                       }}
                       className="flex flex-col items-center justify-center p-5 border border-gray-200 hover:border-primary hover:bg-red-50/10 rounded-2xl transition-all group active:scale-[0.98]"
                     >
-                      <span className="w-12 h-12 bg-red-50 border border-red-100 rounded-full flex items-center justify-center mb-3 group-hover:bg-primary group-hover:text-white transition-colors text-primary">
+                      <span className="w-12 h-12 bg-red-50 border border-red-100 rounded-full flex items-center justify-center mb-3 group-hover:bg-red-600 group-hover:text-white transition-colors text-red-600">
                         {getCategoryIcon(cat)}
                       </span>
                       <span className="font-extrabold text-gray-800 text-xs md:text-sm">{cat}</span>
@@ -702,52 +855,114 @@ export default function BillingClient() {
               )}
 
               {modalStep === 'product' && (
-                <div className="space-y-2.5">
-                  {dbProducts.filter(p => p.category === modalSelectedCategory).length > 0 ? (
-                    dbProducts.filter(p => p.category === modalSelectedCategory).map(prod => (
-                      <button
-                        key={prod.id}
-                        type="button"
-                        onClick={() => {
-                          setModalSelectedProduct(prod);
-                          setModalStep('variant');
-                        }}
-                        className="w-full text-left p-4 border border-gray-200 hover:border-primary hover:bg-red-50/10 rounded-xl transition-all flex justify-between items-center group font-bold text-gray-700 text-sm"
-                      >
-                        <span className="truncate">{prod.name}</span>
-                        <svg className="w-4 h-4 text-gray-400 group-hover:text-primary transition-transform group-hover:translate-x-0.5 duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7-7" />
-                        </svg>
-                      </button>
-                    ))
-                  ) : (
-                    <p className="text-center py-8 text-sm font-semibold text-gray-400">No beds found in this category.</p>
-                  )}
+                <div className="space-y-4">
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={modalSearchQuery}
+                      onChange={(e) => setModalSearchQuery(e.target.value)}
+                      placeholder="Search products..."
+                      className="w-full border border-red-200 bg-white shadow-sm rounded-xl px-4 py-3.5 pl-11 text-sm font-semibold focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition-all"
+                    />
+                    <svg className="w-5 h-5 text-gray-400 absolute left-4 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                  <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
+                    {dbProducts
+                      .filter(p => p.category === modalSelectedCategory)
+                      .filter(p => p.name.toLowerCase().includes(modalSearchQuery.toLowerCase()))
+                      .length > 0 ? (
+                      dbProducts
+                        .filter(p => p.category === modalSelectedCategory)
+                        .filter(p => p.name.toLowerCase().includes(modalSearchQuery.toLowerCase()))
+                        .map(prod => (
+                          <button
+                            key={prod.id}
+                            type="button"
+                            onClick={() => {
+                              setModalSelectedProduct(prod);
+                              setModalSelectedSizeName('');
+                              setModalSelectedVariantId('');
+                              setModalStep('variant');
+                            }}
+                            className="w-full text-left p-4 border border-gray-200 hover:border-primary hover:bg-red-50/10 rounded-xl transition-all flex justify-between items-center group font-bold text-gray-700 text-sm"
+                          >
+                            <span className="truncate">{prod.name}</span>
+                            <svg className="w-4 h-4 text-gray-400 group-hover:text-red-600 transition-transform group-hover:translate-x-0.5 duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7-7" />
+                            </svg>
+                          </button>
+                        ))
+                    ) : (
+                      <p className="text-center py-8 text-sm font-semibold text-gray-400">No products found.</p>
+                    )}
+                  </div>
                 </div>
               )}
 
               {modalStep === 'variant' && (
-                <div className="space-y-2.5">
+                <div className="space-y-4">
                   {modalSelectedProduct?.variants && modalSelectedProduct.variants.length > 0 ? (
-                    modalSelectedProduct.variants.map(variant => (
-                      <button
-                        key={variant.id}
-                        type="button"
-                        onClick={() => {
-                          if (modalItemIndex !== null && modalSelectedProduct) {
-                            selectProductVariant(modalItemIndex, modalSelectedProduct.name, variant, modalSelectedProduct.id);
-                          }
-                          closeModal();
-                        }}
-                        className="w-full text-left p-4 border border-gray-200 hover:border-primary hover:bg-red-50/10 rounded-xl transition-all flex justify-between items-center group"
-                      >
-                        <div className="flex flex-col min-w-0 pr-3">
-                          <span className="font-extrabold text-gray-800 text-sm truncate">{variant.size_name}</span>
-                          <span className="text-xs text-gray-400 font-medium mt-0.5">{variant.dimensions}</span>
+                    <>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">1. Select Size Category</label>
+                        <select
+                          value={modalSelectedSizeName}
+                          onChange={(e) => {
+                            setModalSelectedSizeName(e.target.value);
+                            setModalSelectedVariantId(''); // reset dimension when size changes
+                          }}
+                          className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 text-sm font-bold text-gray-800 focus:ring-2 focus:ring-red-500/20 outline-none transition-all"
+                        >
+                          <option value="" disabled>-- Choose Size --</option>
+                          {Array.from(new Set(modalSelectedProduct.variants.map(v => v.size_name))).map(size => (
+                            <option key={size} value={size}>{size}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {modalSelectedSizeName && (
+                        <div className="animate-fade-in">
+                          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">2. Select Dimensions</label>
+                          <select
+                            value={modalSelectedVariantId}
+                            onChange={(e) => setModalSelectedVariantId(e.target.value)}
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 text-sm font-bold text-gray-800 focus:ring-2 focus:ring-red-500/20 outline-none transition-all"
+                          >
+                            <option value="" disabled>-- Choose Dimensions --</option>
+                            {modalSelectedProduct.variants
+                              .filter(v => v.size_name === modalSelectedSizeName)
+                              .map(variant => (
+                                <option key={variant.id} value={variant.id}>
+                                  {variant.dimensions} - ₹{variant.price.toLocaleString('en-IN')}
+                                </option>
+                            ))}
+                          </select>
                         </div>
-                        <span className="font-black text-primary text-sm md:text-base shrink-0">₹{variant.price.toLocaleString('en-IN')}</span>
-                      </button>
-                    ))
+                      )}
+
+                      <div className="pt-2 border-t border-gray-100 mt-4">
+                        <button
+                          type="button"
+                          disabled={!modalSelectedVariantId}
+                          onClick={() => {
+                            const variant = modalSelectedProduct.variants.find(v => v.id === modalSelectedVariantId);
+                            if (variant && modalItemIndex !== null && modalSelectedProduct) {
+                              selectProductVariant(modalItemIndex, modalSelectedProduct.name, variant, modalSelectedProduct.id, modalSelectedProduct.imageUrl);
+                            }
+                            closeModal();
+                          }}
+                          className={`w-full font-extrabold py-3.5 px-4 rounded-xl transition-colors shadow-md text-sm ${
+                            modalSelectedVariantId 
+                              ? 'bg-red-600 hover:bg-red-700 text-white' 
+                              : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                          }`}
+                        >
+                          Confirm & Add to Invoice
+                        </button>
+                      </div>
+                    </>
                   ) : (
                     <p className="text-center py-8 text-sm font-semibold text-gray-400">No sizes/varieties found.</p>
                   )}
@@ -761,9 +976,12 @@ export default function BillingClient() {
                 <button
                   type="button"
                   onClick={handleModalBack}
-                  className="px-4 py-2 border border-gray-200 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 transition-colors"
+                  className="p-2.5 border border-gray-200 rounded-xl text-gray-600 hover:bg-gray-100 transition-colors flex items-center justify-center"
+                  title="Go Back"
                 >
-                  Back
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                  </svg>
                 </button>
               ) : (
                 <div />
@@ -771,7 +989,7 @@ export default function BillingClient() {
               <button
                 type="button"
                 onClick={closeModal}
-                className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-xl font-bold text-xs transition-colors"
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs transition-colors"
               >
                 Cancel
               </button>
