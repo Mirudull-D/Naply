@@ -64,8 +64,10 @@ async function importShopifyProduct(inputSource) {
     let discountPercentage = 0;
     if (product.variants && product.variants.length > 0) {
       const v = product.variants[0];
-      if (v.compare_at_price && v.price && v.compare_at_price > v.price) {
-        discountPercentage = Math.round((1 - (v.price / v.compare_at_price)) * 100);
+      const rawVPrice = Number(v.price) || 0;
+      const rawVMrp = Number(v.compare_at_price) || 0;
+      if (rawVMrp && rawVPrice && rawVMrp > rawVPrice) {
+        discountPercentage = Math.round((1 - (rawVPrice / rawVMrp)) * 100);
       }
     }
 
@@ -87,21 +89,92 @@ async function importShopifyProduct(inputSource) {
 
     // 4. Insert Images
     if (product.images && product.images.length > 0) {
-      const imageList = typeof product.images[0] === 'string' ? product.images : product.images.map(img => img.src);
+      const rawImageList = typeof product.images[0] === 'string' ? product.images : product.images.map(img => img.src);
       
-      const imageInserts = imageList.map((imgUrl, idx) => {
-        // Shopify urls often start with //, need to prepend https:
+      // Deduplicate images (Shopify often duplicates images for variants by appending a UUID)
+      const seenBaseNames = new Set();
+      const imageList = [];
+      
+      for (const imgUrl of rawImageList) {
+        const urlWithoutQuery = imgUrl.split('?')[0];
+        const filename = urlWithoutQuery.split('/').pop() || '';
+        // Remove the appended UUID if it exists: _[8]-[4]-[4]-[4]-[12]
+        const baseName = filename.replace(/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i, '');
+        
+        if (!seenBaseNames.has(baseName)) {
+          seenBaseNames.add(baseName);
+          imageList.push(imgUrl);
+        }
+      }
+      
+      const imageInserts = [];
+      
+      for (let idx = 0; idx < imageList.length; idx++) {
+        const imgUrl = imageList[idx];
         const formattedUrl = imgUrl.startsWith('//') ? `https:${imgUrl}` : imgUrl;
-        return {
-          mattress_id: mattress.id,
-          image_url: formattedUrl,
-          is_primary: idx === 0,
-          sort_order: idx + 1
-        };
-      });
+        
+        console.log(`Downloading image ${idx + 1}/${imageList.length}: ${formattedUrl}`);
+        
+        try {
+          // Download image from Shopify
+          const imgResponse = await fetch(formattedUrl);
+          if (!imgResponse.ok) throw new Error(`Failed to download image: ${imgResponse.statusText}`);
+          
+          const arrayBuffer = await imgResponse.arrayBuffer();
+          const buffer = Buffer.from(arrayBuffer);
+          
+          // Generate a unique filename
+          const fileExt = formattedUrl.split('?')[0].split('.').pop() || 'jpg';
+          const fileName = `products/shopify-${Date.now()}-${idx}.${fileExt}`;
+          
+          // Upload to Supabase Storage
+          const { data: uploadData, error: uploadError } = await supabase.storage
+            .from('product-images')
+            .upload(fileName, buffer, {
+              contentType: imgResponse.headers.get('content-type') || 'image/jpeg',
+              upsert: true
+            });
+            
+          if (uploadError) {
+            console.error(`Failed to upload to Supabase: ${uploadError.message}`);
+            // Fallback to the original URL if upload fails
+            imageInserts.push({
+              mattress_id: mattress.id,
+              image_url: formattedUrl,
+              is_primary: idx === 0,
+              sort_order: idx + 1
+            });
+            continue;
+          }
+          
+          // Get the public URL
+          const { data: { publicUrl } } = supabase.storage
+            .from('product-images')
+            .getPublicUrl(fileName);
+            
+          imageInserts.push({
+            mattress_id: mattress.id,
+            image_url: publicUrl,
+            is_primary: idx === 0,
+            sort_order: idx + 1
+          });
+          
+          console.log(`✅ Uploaded to bucket: ${publicUrl}`);
+        } catch (err) {
+          console.error(`Error processing image ${formattedUrl}:`, err);
+          // Fallback to the original URL
+          imageInserts.push({
+            mattress_id: mattress.id,
+            image_url: formattedUrl,
+            is_primary: idx === 0,
+            sort_order: idx + 1
+          });
+        }
+      }
+
       const { error: imgError } = await supabase.from('product_images').insert(imageInserts);
-      if (imgError) console.error("⚠️ Failed to insert images: ", imgError.message);
-      else console.log(`✅ Inserted ${imageInserts.length} images`);
+      if (imgError) throw new Error("Failed to insert images: " + imgError.message);
+      console.log(`✅ Uploaded and inserted ${imageInserts.length} images`);
     }
 
     // 5. Insert Variants
@@ -123,8 +196,10 @@ async function importShopifyProduct(inputSource) {
         // Shopify endpoints sometimes return paise (e.g. 3504500) and sometimes exact rupees (e.g. 14930)
         // We use a safe heuristic for mattresses: if the number is > 500,000 (which would be ₹5,00,000 if rupees)
         // it must be in paise. Otherwise, it's already in rupees.
-        const exactPrice = v.price > 500000 ? v.price / 100 : v.price;
-        const exactMrp = v.compare_at_price ? (v.compare_at_price > 500000 ? v.compare_at_price / 100 : v.compare_at_price) : exactPrice;
+        const rawPrice = Number(v.price) || 0;
+        const rawMrp = Number(v.compare_at_price) || 0;
+        const exactPrice = rawPrice > 500000 ? rawPrice / 100 : rawPrice;
+        const exactMrp = rawMrp ? (rawMrp > 500000 ? rawMrp / 100 : rawMrp) : exactPrice;
 
         return {
           mattress_id: mattress.id,
@@ -151,8 +226,33 @@ async function importShopifyProduct(inputSource) {
   }
 }
 
-// Get the input argument from the terminal
-const inputArg = process.argv[2] || './sample.json';
+// Interactive CLI Loop
+import readline from 'readline';
 
-// Run the importer on the URL or File
-importShopifyProduct(inputArg);
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout
+});
+
+function promptUser() {
+  rl.question('\n🔗 Enter Shopify Product URL (or type "exit" to quit): ', async (input) => {
+    const trimmedInput = input.trim();
+    
+    if (trimmedInput.toLowerCase() === 'exit' || trimmedInput.toLowerCase() === 'quit') {
+      console.log('Goodbye!');
+      rl.close();
+      process.exit(0);
+    }
+    
+    if (trimmedInput) {
+      await importShopifyProduct(trimmedInput);
+    }
+    
+    promptUser();
+  });
+}
+
+// Start the interactive loop
+console.log('🚀 Interactive Shopify Importer Started');
+console.log('=======================================');
+promptUser();
