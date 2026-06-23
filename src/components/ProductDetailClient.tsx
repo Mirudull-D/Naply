@@ -29,48 +29,48 @@ export default function ProductDetailClient({ product }: { product: Product }) {
   const inWishlist = isClient ? isInWishlist(product.id) : false;
 
   return (
-    <div className="bg-[#fcfcfc] min-h-screen">
-      <div className="container-main py-10 md:py-16">
-        <div className="flex flex-col lg:flex-row gap-12 lg:gap-24 items-start">
+    <div className="bg-white min-h-screen">
+      <div className="container-main py-10 md:py-24">
+        <div className="flex flex-col lg:flex-row gap-16 lg:gap-40 xl:gap-48 items-start">
           
-          {/* Left: Premium Image Gallery (Sticky) */}
-          <div className="w-full lg:w-3/5 lg:sticky lg:top-24 space-y-6">
+          {/* Left: Minimal Image Gallery (Sticky) */}
+          <div className="w-full lg:w-1/2 lg:sticky lg:top-24 space-y-6">
             {/* Main Hero Image */}
-            <div className="relative aspect-[4/3] rounded-[2rem] overflow-hidden bg-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.05)] border border-gray-100/50 group">
+            <div className="relative aspect-[4/3] sm:aspect-square bg-[#f8f9fa] rounded-3xl overflow-hidden group">
               <Image
                 src={productImages[selectedImage]}
                 alt={product.name}
                 fill
                 priority
-                sizes="(max-width: 1024px) 100vw, 60vw"
-                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover object-center mix-blend-multiply transition-transform duration-1000 group-hover:scale-105"
               />
               {/* Elegant Badge */}
               {product.badge && (
-                <div className="absolute top-6 left-6 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase bg-white/90 backdrop-blur-md text-primary border border-white/20 shadow-lg">
+                <div className="absolute top-8 left-8 text-[10px] font-bold tracking-[0.2em] uppercase text-gray-900">
                   {discount > 0 && product.badge === 'Hot Deal' ? `${discount}% OFF` : product.badge}
                 </div>
               )}
             </div>
 
-            {/* Thumbnails */}
-            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+            {/* Sleek Thumbnails */}
+            <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
               {productImages.map((img, i) => (
                 <button
                   key={i}
                   onClick={() => setSelectedImage(i)}
-                  className={`relative w-32 h-24 rounded-2xl overflow-hidden shrink-0 transition-all duration-300 ${
+                  className={`relative w-24 h-24 rounded-2xl overflow-hidden bg-[#f8f9fa] shrink-0 transition-all duration-300 ${
                     selectedImage === i 
-                      ? 'ring-2 ring-primary ring-offset-4 scale-95 shadow-md' 
-                      : 'border border-gray-200 hover:border-gray-300 opacity-70 hover:opacity-100 hover:scale-95'
+                      ? 'ring-1 ring-gray-900 ring-offset-2 opacity-100' 
+                      : 'opacity-50 hover:opacity-100 hover:bg-gray-100'
                   }`}
                 >
                   <Image
                     src={img}
                     alt={`${product.name} view ${i + 1}`}
                     fill
-                    sizes="128px"
-                    className="object-cover"
+                    sizes="96px"
+                    className="object-cover mix-blend-multiply p-2"
                   />
                 </button>
               ))}
@@ -78,30 +78,30 @@ export default function ProductDetailClient({ product }: { product: Product }) {
           </div>
 
           {/* Right: Elegant Product Details */}
-          <div className="w-full lg:w-2/5 flex flex-col justify-center">
+          <div className="w-full lg:w-1/2 flex flex-col justify-start lg:pt-0 lg:pb-10 max-w-2xl">
             
             {/* Category Breadcrumb */}
-            <div className="flex items-center gap-2 mb-4">
-              <span className="px-3 py-1 bg-gray-100 rounded-full text-xs font-bold text-gray-500 uppercase tracking-widest">
-                {product.category}
-              </span>
-              <span className="text-gray-300">&bull;</span>
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">
-                {product.subCategory}
-              </span>
+            <div className="flex items-center gap-3 mb-8 text-[11px] font-bold text-gray-400 uppercase tracking-[0.2em]">
+              <span>{product.category}</span>
+              <span>/</span>
+              <span>{product.subCategory}</span>
             </div>
 
-            <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tight leading-[1.1] mb-6">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-light text-gray-900 tracking-tight leading-[1.1] mb-12">
               {product.name}
             </h1>
 
+            <p className="text-lg md:text-xl text-gray-500 leading-relaxed mb-14 font-light">
+              {product.shortDescription}
+            </p>
+
             {/* Refined Ratings */}
-            <div className="flex items-center gap-4 mb-8">
-              <div className="flex items-center gap-0.5">
+            <div className="flex items-center gap-4 mb-16">
+              <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <svg
                     key={star}
-                    className={`w-5 h-5 ${star <= Math.round(product.rating) ? 'text-[#eab308]' : 'text-gray-200'}`}
+                    className={`w-4 h-4 ${star <= Math.round(product.rating) ? 'text-gray-900' : 'text-gray-200'}`}
                     fill="currentColor"
                     viewBox="0 0 20 20"
                   >
@@ -109,48 +109,55 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                   </svg>
                 ))}
               </div>
-              <span className="text-sm font-medium text-gray-500 underline decoration-dashed underline-offset-4 cursor-pointer hover:text-gray-800 transition-colors">
+              <span className="text-sm text-gray-500 cursor-pointer hover:text-gray-900 transition-colors">
                 {product.reviewCount} Reviews
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
-              <span className={`text-sm font-bold tracking-wide ${product.inStock ? 'text-green-600' : 'text-red-500'}`}>
-                {product.inStock ? 'In Stock Ready' : 'Sold Out'}
+              <span className="w-1 h-1 rounded-full bg-gray-300"></span>
+              <span className={`text-sm ${product.inStock ? 'text-gray-500' : 'text-red-500'}`}>
+                {product.inStock ? 'In Stock' : 'Sold Out'}
               </span>
             </div>
 
-            <p className="text-lg text-gray-600 leading-relaxed mb-8 font-light">
-              {product.shortDescription}
-            </p>
-
             {/* Premium Price Tag */}
-            <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm mb-10">
-              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Starting at</p>
-              <div className="flex items-baseline gap-4">
-                <span className="text-4xl font-extrabold text-primary">
+            <div className="mb-16">
+              <div className="flex items-baseline gap-4 mb-3">
+                <span className="text-3xl md:text-5xl font-medium text-gray-900">
                   ₹{product.price.toLocaleString('en-IN')}
                 </span>
                 {product.originalPrice && (
-                  <div className="flex items-center gap-3">
-                    <span className="text-xl text-gray-300 font-medium line-through decoration-2">
+                  <div className="flex items-center gap-4">
+                    <span className="text-xl md:text-2xl text-gray-400 font-light line-through">
                       ₹{product.originalPrice.toLocaleString('en-IN')}
                     </span>
-                    <span className="text-xs font-bold text-white bg-green-500 px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                    <span className="text-xs font-semibold text-gray-900 border border-gray-900 px-3 py-1 rounded-sm">
                       Save {discount}%
                     </span>
                   </div>
                 )}
               </div>
+              <p className="text-sm text-gray-400">Inclusive of all taxes. Free shipping applied.</p>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-col gap-4 mb-12">
+            <div className="flex flex-col sm:flex-row gap-4 mb-16">
               <button
                 onClick={() => setModalOpen(true)}
-                className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-5 px-8 rounded-2xl transition-all duration-300 text-lg flex items-center justify-center gap-3 shadow-[0_10px_40px_-10px_rgba(218,33,40,0.5)] hover:shadow-[0_10px_40px_-5px_rgba(218,33,40,0.7)] hover:-translate-y-1"
+                className="w-full bg-gray-900 hover:bg-black text-white font-semibold py-5 px-8 rounded-full transition-all duration-300 text-lg flex items-center justify-center gap-3 hover:-translate-y-0.5"
               >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
                 Select Size & Add to Cart
               </button>
+            </div>
+
+            {/* Secondary Actions */}
+            <div className="flex items-center gap-8 border-t border-gray-100 pt-8 mb-12">
+              <button
+                onClick={() => toggleItem(product)}
+                className={`group flex items-center gap-2 text-sm font-medium transition-colors ${inWishlist ? 'text-red-500' : 'text-gray-500 hover:text-gray-900'}`}
+              >
+                <svg className={`w-5 h-5 transition-transform group-hover:scale-110 ${inWishlist ? 'fill-current' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                {inWishlist ? 'Saved' : 'Save'}
+              </button>
+              
               <button
                 onClick={() => {
                   if (navigator.share) {
@@ -160,17 +167,10 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     alert('Link copied to clipboard!');
                   }
                 }}
-                className="w-full border-2 border-gray-200 text-gray-700 hover:border-gray-900 hover:text-gray-900 font-bold py-4 px-8 rounded-2xl transition-all duration-300 text-base flex items-center justify-center gap-2"
+                className="group flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
-                Share This Mattress
-              </button>
-              <button
-                onClick={() => toggleItem(product)}
-                className={`w-full border-2 ${inWishlist ? 'border-primary text-primary bg-red-50' : 'border-gray-200 text-gray-700 hover:border-gray-900 hover:text-gray-900'} font-bold py-4 px-8 rounded-2xl transition-all duration-300 text-base flex items-center justify-center gap-2`}
-              >
-                <svg className={`w-5 h-5 transition-colors ${inWishlist ? 'fill-primary text-primary' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={inWishlist ? 1 : 2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
-                {inWishlist ? 'Saved to Wishlist' : 'Add to Wishlist'}
+                <svg className="w-5 h-5 transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+                Share
               </button>
             </div>
 

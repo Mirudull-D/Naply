@@ -3,18 +3,112 @@
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import Image from 'next/image';
+import { useState, useEffect } from 'react';
+import { useUserStore } from '@/store/userStore';
+import { supabase } from '@/lib/supabase/client';
+import { placeOrderAction } from '@/app/actions/orderActions';
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, totalPrice, clearCart } = useCart();
+  const { user, profile } = useUserStore();
+
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+
+  // Coupon state
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ id: string; code: string; discountAmount: number } | null>(null);
+  const [couponError, setCouponError] = useState('');
+  const [loadingCoupon, setLoadingCoupon] = useState(false);
+
+  // Form errors
+  const [formError, setFormError] = useState('');
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+
+  // Pre-fill user info if logged in
+  useEffect(() => {
+    if (profile) {
+      setName(profile.full_name || '');
+      setPhone(profile.phone || '');
+    } else if (user) {
+      setName(user.email?.split('@')[0] || '');
+    }
+  }, [profile, user]);
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode) return;
+    setLoadingCoupon(true);
+    setCouponError('');
+    try {
+      const { data, error } = await supabase
+        .from('coupons')
+        .select('*')
+        .eq('code', couponCode.toUpperCase())
+        .eq('is_active', true)
+        .single();
+
+      if (error || !data) {
+        setCouponError('Invalid coupon code');
+        setAppliedCoupon(null);
+        return;
+      }
+
+      if (data.expiry_date && new Date(data.expiry_date) < new Date()) {
+        setCouponError('Coupon has expired');
+        return;
+      }
+
+      if (data.min_order_value && totalPrice < Number(data.min_order_value)) {
+        setCouponError(`Minimum order value of ₹${Number(data.min_order_value).toLocaleString('en-IN')} required`);
+        return;
+      }
+
+      if (data.usage_limit && data.usage_count !== null && data.usage_count >= data.usage_limit) {
+        setCouponError('Coupon limit reached');
+        return;
+      }
+
+      let discountAmount = 0;
+      if (data.percentage) {
+        discountAmount = Math.round(totalPrice * (Number(data.percentage) / 100));
+        if (data.max_discount && discountAmount > Number(data.max_discount)) {
+          discountAmount = Number(data.max_discount);
+        }
+      } else if (data.flat_discount) {
+        discountAmount = Number(data.flat_discount);
+      }
+
+      discountAmount = Math.min(discountAmount, totalPrice);
+
+      setAppliedCoupon({
+        id: data.id,
+        code: data.code,
+        discountAmount
+      });
+      setCouponError('');
+    } catch (e) {
+      console.error(e);
+      setCouponError('Error applying coupon');
+    } finally {
+      setLoadingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode('');
+    setCouponError('');
+  };
 
   if (items.length === 0) {
     return (
       <div>
-      <div className="bg-[#fcfcfc] border-b border-gray-100 py-10 md:py-14">
-        <div className="container-main">
-          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">Shopping Cart</h1>
+        <div className="bg-[#fcfcfc] border-b border-gray-100 py-10 md:py-14">
+          <div className="container-main">
+            <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">Shopping Cart</h1>
+          </div>
         </div>
-      </div>
         <div className="container-main py-20 text-center">
           <svg className="w-20 h-20 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" /></svg>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Your cart is empty</h2>
@@ -26,6 +120,106 @@ export default function CartPage() {
       </div>
     );
   }
+
+  const finalTotalPrice = totalPrice - (appliedCoupon ? appliedCoupon.discountAmount : 0);
+
+  const handleCheckout = async () => {
+    // Check if user is logged in
+    const cookies = document.cookie.split(';');
+    const authCookie = cookies.find(c => c.trim().startsWith('auth_user='));
+    const userNameCookie = authCookie ? decodeURIComponent(authCookie.split('=')[1]) : '';
+
+    if (!user && !userNameCookie) {
+      window.location.href = `/login?redirect=/cart`;
+      return;
+    }
+
+    // Validate inputs
+    if (!name.trim()) {
+      setFormError('Please enter your full name');
+      return;
+    }
+
+    const cleanPhone = phone.replace(/[^0-9]/g, '');
+    if (cleanPhone.length !== 10) {
+      setFormError('Phone number must be exactly 10 digits');
+      return;
+    }
+
+    if (!address.trim()) {
+      setFormError('Please enter your delivery address');
+      return;
+    }
+
+    setFormError('');
+    setIsPlacingOrder(true);
+
+    const phoneNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '917904199050';
+    let message = `*New Order Inquiry* 🛏️\n\n`;
+    message += `*Customer Details:*\n`;
+    message += `• Name: ${name}\n`;
+    message += `• Phone: ${phone}\n`;
+    message += `• Delivery Address: ${address}\n\n`;
+    message += `*Items:*\n\n`;
+
+    const orderItems = items.map((item, index) => {
+      const parts = item.selectedSize.dimensions.split(' x ');
+      const dims = parts[0];
+      const height = parts[1] || '';
+      const firmness = item.product.specifications?.Firmness || item.product.specifications?.['Comfort Level'];
+
+      message += `*${index + 1}. ${item.product.name}*\n`;
+      message += `• Category: ${item.product.category}\n`;
+      message += `• Size: ${item.selectedSize.label}\n`;
+      message += `• Dimensions: ${dims}\n`;
+      if (height) message += `• Height: ${height} inch\n`;
+      if (firmness) message += `• Firmness: ${firmness}\n`;
+      message += `• Quantity: ${item.quantity}\n`;
+      message += `• *Subtotal:* ₹${(item.selectedSize.price * item.quantity).toLocaleString('en-IN')}\n\n`;
+
+      return {
+        productId: item.selectedSize.id,
+        productName: item.product.name,
+        sizeLabel: item.selectedSize.label,
+        dimensions: item.selectedSize.dimensions,
+        quantity: item.quantity,
+        price: item.selectedSize.price
+      };
+    });
+
+    if (appliedCoupon) {
+      message += `*Coupon Applied:* ${appliedCoupon.code} (-₹${appliedCoupon.discountAmount.toLocaleString('en-IN')})\n`;
+    }
+    message += `*Total Amount:* ₹${finalTotalPrice.toLocaleString('en-IN')}\n\nPlease let me know the delivery details and next steps!`;
+
+    const orderData = {
+      customerName: name,
+      customerPhone: phone,
+      customerAddress: address,
+      couponId: appliedCoupon?.id || null,
+      discountAmount: appliedCoupon?.discountAmount || 0,
+      items: orderItems,
+      totalAmount: finalTotalPrice,
+      method: 'WhatsApp'
+    };
+
+    try {
+      const res = await placeOrderAction(orderData);
+      if (res.success) {
+        clearCart();
+        setIsPlacingOrder(false);
+        const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+        window.open(whatsappUrl, '_blank');
+      } else {
+        setFormError(res.error || 'Failed to place order in database');
+        setIsPlacingOrder(false);
+      }
+    } catch (err) {
+      console.error(err);
+      setIsPlacingOrder(false);
+      setFormError('Failed to place order in database');
+    }
+  };
 
   return (
     <div>
@@ -39,6 +233,52 @@ export default function CartPage() {
       <div className="container-main py-8 md:py-12">
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="flex-1 space-y-4">
+            {/* Delivery Details Form */}
+            <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Delivery Information
+              </h3>
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Full Name *</label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Enter your name"
+                      className="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Phone Number *</label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="Enter 10-digit mobile number"
+                      className="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm font-medium"
+                    />
+                    <p className="text-xs text-gray-400 mt-1">Accepts 10 digits</p>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Delivery Address *</label>
+                  <textarea
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Enter your complete address with landmark"
+                    rows={3}
+                    className="w-full px-4 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm font-medium resize-none"
+                  />
+                </div>
+              </div>
+            </div>
+
             {items.map((item) => (
               <div key={`${item.product.id}-${item.selectedSize.id}`} className="bg-white rounded-xl border border-gray-200 p-4 md:p-6 flex flex-col sm:flex-row gap-4">
                 <div className="relative w-full sm:w-28 h-28 rounded-lg overflow-hidden bg-gray-100 shrink-0">
@@ -112,91 +352,89 @@ export default function CartPage() {
           </div>
 
           <div className="lg:w-96">
-            <div className="bg-white rounded-xl border border-gray-200 p-6 sticky top-28">
+            <div className="bg-white rounded-xl border border-gray-200 p-6 sticky top-28 shadow-sm">
               <h2 className="text-xl font-bold text-gray-900 mb-4">Order Summary</h2>
+              
               <div className="space-y-3 mb-4">
                 <div className="flex justify-between text-sm text-gray-600">
                   <span>Subtotal</span>
                   <span>₹{totalPrice.toLocaleString('en-IN')}</span>
                 </div>
+                {appliedCoupon && (
+                  <div className="flex justify-between text-sm text-green-600 font-medium">
+                    <span>Discount ({appliedCoupon.code})</span>
+                    <span>-₹{appliedCoupon.discountAmount.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm text-gray-600">
                   <span>Delivery</span>
-                  <span className="text-green-600 font-medium">Free</span>
+                  <span className="text-gray-500 font-medium italic">Varies by location</span>
                 </div>
                 <div className="border-t pt-3 flex justify-between font-bold text-lg text-gray-900">
                   <span>Total</span>
-                  <span className="text-primary">₹{totalPrice.toLocaleString('en-IN')}</span>
+                  <span className="text-primary">₹{finalTotalPrice.toLocaleString('en-IN')}</span>
                 </div>
               </div>
-              <button 
-                onClick={() => {
-                  const cookies = document.cookie.split(';');
-                  const authCookie = cookies.find(c => c.trim().startsWith('auth_user='));
-                  let userName = '';
-                  if (authCookie) {
-                    userName = decodeURIComponent(authCookie.split('=')[1]);
-                  }
-                  
-                  if (!userName) {
-                    window.location.href = '/login?redirect=/cart';
-                    return;
-                  }
 
-                  const phoneNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '917904199050';
-                  let message = `*New Order Inquiry* 🛏️\n*Customer:* ${userName}\n\n*Items:*\n\n`;
-                  
-                  const orderItems = items.map((item, index) => {
-                    const parts = item.selectedSize.dimensions.split(' x ');
-                    const dims = parts[0];
-                    const height = parts[1] || '';
-                    const firmness = item.product.specifications?.Firmness || item.product.specifications?.['Comfort Level'];
-                    
-                    message += `*${index + 1}. ${item.product.name}*\n`;
-                    message += `• Category: ${item.product.category}\n`;
-                    message += `• Size: ${item.selectedSize.label}\n`;
-                    message += `• Dimensions: ${dims}\n`;
-                    if (height) message += `• Height: ${height} inch\n`;
-                    if (firmness) message += `• Firmness: ${firmness}\n`;
-                    message += `• Quantity: ${item.quantity}\n`;
-                    message += `• *Subtotal:* ₹${(item.selectedSize.price * item.quantity).toLocaleString('en-IN')}\n\n`;
-                    
-                    return {
-                      productId: item.product.id,
-                      productName: item.product.name,
-                      sizeLabel: item.selectedSize.label,
-                      dimensions: item.selectedSize.dimensions,
-                      quantity: item.quantity,
-                      price: item.selectedSize.price
-                    };
-                  });
-                  
-                  message += `*Total Amount:* ₹${totalPrice.toLocaleString('en-IN')}\n\nPlease let me know the delivery details and next steps!`;
-                  
-                  const orderData = {
-                    customerName: userName,
-                    items: orderItems,
-                    totalAmount: totalPrice,
-                    method: 'WhatsApp'
-                  };
-                  
-                  import('@/app/actions/orderActions').then(({ placeOrderAction }) => {
-                    placeOrderAction(orderData).then(() => {
-                      clearCart(); // Optional: clear cart after ordering? Actually let's leave it up to the user. Wait, clearCart is good.
-                      clearCart();
-                      const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
-                      window.open(whatsappUrl, '_blank');
-                    });
-                  });
-                }}
-                className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-3.5 px-6 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg shadow-green-200"
+              {/* Coupon Section */}
+              <div className="border-t border-b py-4 my-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Apply Coupon</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value)}
+                    disabled={!!appliedCoupon}
+                    placeholder="Enter code"
+                    className="flex-1 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm uppercase font-semibold"
+                  />
+                  {appliedCoupon ? (
+                    <button
+                      type="button"
+                      onClick={handleRemoveCoupon}
+                      className="bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold px-4 py-2 rounded-lg text-sm transition-colors"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleApplyCoupon}
+                      disabled={loadingCoupon || !couponCode}
+                      className="bg-primary hover:bg-primary-dark text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors disabled:opacity-50"
+                    >
+                      {loadingCoupon ? '...' : 'Apply'}
+                    </button>
+                  )}
+                </div>
+                {couponError && (
+                  <p className="text-xs text-red-500 mt-1">{couponError}</p>
+                )}
+                {appliedCoupon && (
+                  <p className="text-xs text-green-600 mt-1 font-semibold">
+                    ✓ Coupon applied! Saved ₹{appliedCoupon.discountAmount.toLocaleString('en-IN')}.
+                  </p>
+                )}
+              </div>
+
+              {formError && (
+                <div className="bg-red-50 text-red-600 text-xs rounded-lg p-3 mb-4 font-medium border border-red-100">
+                  {formError}
+                </div>
+              )}
+
+              <button 
+                onClick={handleCheckout}
+                disabled={isPlacingOrder}
+                className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-3.5 px-6 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg shadow-green-200 disabled:opacity-75 disabled:cursor-not-allowed"
               >
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12.031 0C5.385 0 0 5.385 0 12.031c0 2.128.552 4.195 1.6 6.02L.031 24l6.108-1.597c1.764.954 3.754 1.458 5.892 1.458 6.646 0 12.031-5.385 12.031-12.031C24 5.385 18.677 0 12.031 0zm0 21.854c-1.802 0-3.568-.485-5.114-1.403l-.367-.217-3.794.994.994-3.794-.217-.367C2.569 15.539 2.083 13.785 2.083 12.031c0-5.498 4.475-9.972 9.948-9.972 5.497 0 9.947 4.474 9.947 9.972s-4.45 9.823-9.947 9.823zm5.45-7.447c-.299-.15-1.765-.87-2.036-.97-.272-.1-.47-.15-.668.15-.2.299-.77 1-.944 1.2-.175.2-.349.225-.648.075-.299-.15-1.26-.464-2.4-1.485-.888-.795-1.487-1.776-1.663-2.075-.175-.3 0-.462.15-.61.135-.135.299-.35.45-.525.15-.174.2-.299.299-.499.1-.2.05-.375-.025-.525-.075-.15-.668-1.611-.914-2.204-.239-.58-.484-.502-.668-.511-.174-.01-.375-.01-.575-.01-.2 0-.525.075-.8.375-.275.3-1.05 1.025-1.05 2.5s1.074 2.898 1.224 3.098c.15.2 2.112 3.22 5.114 4.516.715.309 1.272.493 1.706.63.722.228 1.38.196 1.897.119.58-.087 1.765-.722 2.014-1.42.249-.698.249-1.298.174-1.42-.075-.123-.274-.198-.574-.348z" />
                 </svg>
-                Order via WhatsApp
+                {isPlacingOrder ? 'Processing...' : 'Order via WhatsApp'}
               </button>
               <p className="text-xs text-gray-500 text-center mt-3">
-                Free delivery across Tamil Nadu. Pay on delivery available.
+                Delivery charges may vary according to the location. Pay on delivery available.
               </p>
             </div>
           </div>
