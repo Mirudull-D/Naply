@@ -113,9 +113,57 @@ export async function getOrdersFromDB() {
 }
 
 export async function addOrderToDB(order: any) {
-  throw new Error("Not implemented yet");
+  const supabase = await createClient();
+  
+  // 1. Insert into inquiries
+  const { data: inquiry, error: inquiryError } = await supabase
+    .from('inquiries')
+    .insert({
+      customer_name: order.customerName,
+      customer_phone: order.customerPhone,
+      notes: order.customerAddress,
+      coupon_id: order.couponId,
+      discount_amount: order.discountAmount,
+      total_amount: order.totalAmount,
+      status: order.status || 'Pending',
+      user_id: order.userId
+    })
+    .select()
+    .single();
+
+  if (inquiryError) {
+    console.error('Error inserting inquiry:', inquiryError);
+    throw new Error(inquiryError.message);
+  }
+
+  // 2. Insert items
+  const itemsToInsert = order.items.map((item: any) => ({
+    inquiry_id: inquiry.id,
+    variant_id: item.productId,
+    quantity: item.quantity,
+    unit_price: item.price
+  }));
+
+  const { error: itemsError } = await supabase
+    .from('inquiry_items')
+    .insert(itemsToInsert);
+
+  if (itemsError) {
+    console.error('Error inserting inquiry items:', itemsError);
+    throw new Error(itemsError.message);
+  }
+
+  return inquiry;
 }
 
 export async function updateOrderStatusInDB(orderId: string, status: string) {
-  throw new Error("Not implemented yet");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('inquiries')
+    .update({ status })
+    .eq('id', orderId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
 }

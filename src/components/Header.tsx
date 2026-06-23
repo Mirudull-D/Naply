@@ -7,7 +7,9 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useUserStore } from '@/store/userStore';
 import { supabase } from '@/lib/supabase/client';
+import { usePathname } from 'next/navigation';
 export default function Header() {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shopDropdown, setShopDropdown] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -29,6 +31,10 @@ export default function Header() {
   };
 
   const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Account';
+
+  if (pathname && pathname.startsWith('/admin')) {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
