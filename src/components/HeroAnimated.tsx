@@ -106,18 +106,30 @@ export function HeroSection() {
             variants={fadeUpVariants}
             className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto"
           >
-            <Link
-              href="/products"
-              className="w-full sm:w-auto bg-gray-900 text-white px-10 py-4 rounded-full font-bold text-lg transition-all flex items-center justify-center gap-2 hover:bg-primary hover:scale-105 shadow-xl hover:shadow-primary/30"
+            <motion.div
+              whileHover="hover"
+              whileTap={{ scale: 0.95 }}
+              className="w-full sm:w-auto"
             >
-              Shop Collection
-            </Link>
-            <Link
-              href="/contact"
-              className="w-full sm:w-auto bg-white text-gray-900 border-2 border-gray-200 hover:border-gray-900 px-10 py-4 rounded-full font-bold text-lg transition-all flex items-center justify-center"
-            >
-              Find a Store
-            </Link>
+              <Link
+                href="/products"
+                className="relative overflow-hidden w-full sm:w-auto bg-gray-900 text-white px-10 py-4 rounded-full font-bold text-lg flex items-center justify-center gap-3 shadow-xl hover:shadow-red-600/30 transition-shadow group"
+              >
+                <motion.div 
+                  className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full z-0"
+                  variants={{
+                    hover: {
+                      translateX: ["-100%", "200%"],
+                      transition: { duration: 1, ease: "easeInOut", repeat: Infinity, repeatDelay: 1 }
+                    }
+                  }}
+                />
+                <span className="relative z-10 group-hover:text-red-500 transition-colors">Shop Collection</span>
+                <svg className="w-5 h-5 relative z-10 group-hover:text-red-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+              </Link>
+            </motion.div>
           </motion.div>
 
           {/* Trust Metrics */}
@@ -127,10 +139,10 @@ export function HeroSection() {
           >
             <div>
               <p className="text-3xl font-black text-gray-900">
-                20<span className="text-primary">+</span>
+                50<span className="text-primary">+</span>
               </p>
               <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mt-1">
-                Years Warranty
+                Premium Models
               </p>
             </div>
             <div className="w-px h-12 bg-gray-200" />
