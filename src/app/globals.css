@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./reactbits-effects.css";
 
 @theme inline {
   --color-primary: #DA2128;

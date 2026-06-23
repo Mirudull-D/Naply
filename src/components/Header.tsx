@@ -51,7 +51,7 @@ export default function Header() {
         </div>
       </div>
 
-      <nav className="container-main">
+      <nav className="w-full px-4 md:px-8 xl:px-12">
         <div className="flex items-center justify-between h-16 md:h-20">
           <Link href="/" className="flex items-center gap-2">
             
@@ -73,9 +73,14 @@ export default function Header() {
               >
                 <Link
                   href={item.href}
-                  className="text-gray-700 hover:text-primary font-medium transition-colors py-2 flex items-center gap-1"
+                  className="text-gray-700 hover:text-primary font-medium transition-colors py-2 flex items-center gap-1.5"
                 >
-                  {item.label}
+                  {item.label === 'Inquiry' && (
+                    <svg className="w-4.5 h-4.5 text-gray-700 hover:text-primary transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                  )}
+                  <span>{item.label}</span>
                   {item.children && (
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                   )}
@@ -204,10 +209,15 @@ export default function Header() {
               <div key={item.label}>
                 <Link
                   href={item.href}
-                  className="block py-3 px-2 text-gray-700 hover:text-primary font-medium border-b border-gray-100"
+                  className="py-3 px-2 text-gray-700 hover:text-primary font-medium border-b border-gray-100 flex items-center gap-2"
                   onClick={() => setMobileOpen(false)}
                 >
-                  {item.label}
+                  {item.label === 'Inquiry' && (
+                    <svg className="w-4.5 h-4.5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                  )}
+                  <span>{item.label}</span>
                 </Link>
                 {item.children && (
                   <div className="pl-4 bg-gray-50">
