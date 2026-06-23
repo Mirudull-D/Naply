@@ -33,109 +33,101 @@ export default function UserDashboardPage() {
   const displayName = profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Valued Customer';
 
   return (
-    <div className="h-full bg-[#fcfcfc]">
+    <div className="min-h-screen bg-white">
       {/* Header Banner */}
-      <div className="bg-primary text-white py-12">
-        <div className="container-main">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">My Account</h1>
-              <p className="text-primary-100 mt-2 text-lg">Hi, {displayName}!</p>
-              <p className="text-white/80 mt-1 text-sm font-medium">{user.email}</p>
-            </div>
-          </div>
-        </div>
+      <div className="container-main pt-20 pb-10 md:pt-32 md:pb-16 border-b border-gray-100">
+        <h1 className="text-5xl md:text-7xl font-light text-gray-900 tracking-tight">My Account</h1>
+        <p className="text-gray-500 mt-4 text-xl font-light">Hi, {displayName}</p>
+        <p className="text-gray-400 mt-1 text-sm">{user.email}</p>
       </div>
 
-      <div className="container-main mt-8 md:mt-12">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="container-main py-12 md:py-24">
+        <div className="flex flex-col lg:flex-row gap-16 lg:gap-32 items-start">
+          
           {/* Sidebar */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
-              <nav className="space-y-1">
-                <a href="#orders" className="flex items-center gap-3 px-4 py-3 bg-primary/5 text-primary rounded-lg font-bold">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
-                  My Orders
-                </a>
-                <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-lg font-semibold transition-colors text-left">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                  Logout
-                </button>
-              </nav>
-            </div>
+          <div className="w-full lg:w-1/4">
+            <nav className="flex flex-col space-y-6">
+              <a href="#orders" className="text-lg font-medium text-gray-900 flex items-center gap-4 transition-colors">
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-900"></span>
+                My Orders
+              </a>
+              <button onClick={handleLogout} className="text-lg font-medium text-gray-400 hover:text-gray-900 text-left flex items-center gap-4 transition-colors">
+                <span className="w-1.5 h-1.5 rounded-full bg-transparent"></span>
+                Logout
+              </button>
+            </nav>
           </div>
 
           {/* Main Content Area */}
-          <div className="lg:col-span-3 space-y-8">
-            
+          <div className="w-full lg:w-3/4">
             <section id="orders">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                Order History
-                <span className="text-sm font-medium bg-gray-100 text-gray-600 px-3 py-1 rounded-full">{orders.length} order{orders.length !== 1 && 's'}</span>
-              </h2>
+              <div className="flex items-end justify-between mb-12">
+                <h2 className="text-3xl md:text-4xl font-light text-gray-900 tracking-tight">
+                  Order History
+                </h2>
+                <span className="text-xs font-bold text-gray-400 tracking-[0.2em] uppercase">{orders.length} order{orders.length !== 1 && 's'}</span>
+              </div>
               
               {orders.length === 0 ? (
-                <div className="bg-white border border-gray-200 rounded-2xl p-10 md:p-16 text-center shadow-sm">
-                  <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <svg className="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                <div className="bg-[#f8f9fa] rounded-[2.5rem] p-12 md:p-24 text-center">
+                  <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-8 shadow-sm">
+                    <svg className="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                   </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">You haven't placed any orders yet</h3>
-                  <p className="text-gray-500 mb-8 max-w-md mx-auto">
+                  <h3 className="text-2xl md:text-3xl font-light text-gray-900 mb-4 tracking-tight">No orders yet.</h3>
+                  <p className="text-gray-500 mb-12 max-w-md mx-auto font-light leading-relaxed text-lg">
                     When you place an order via WhatsApp or our secure checkout, it will appear here so you can easily track its status.
                   </p>
                   <Link 
                     href="/products" 
-                    className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-bold py-3.5 px-8 rounded-xl transition-all shadow-md shadow-orange-200 active:scale-95"
+                    className="inline-flex items-center justify-center gap-3 bg-gray-900 hover:bg-black text-white font-medium py-4 px-10 rounded-full transition-all hover:-translate-y-0.5"
                   >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                     Browse Mattresses
                   </Link>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-8">
                   {[...orders].reverse().map(order => (
-                    <div key={order.id} className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-4 border-b border-gray-100">
+                    <div key={order.id} className="bg-white border border-gray-100 rounded-[2rem] p-8 md:p-10 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-300">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 pb-8 border-b border-gray-100">
                         <div>
-                          <h3 className="font-bold text-gray-900">Order {order.id}</h3>
-                          <p className="text-sm text-gray-500">Placed on {new Date(order.createdAt).toLocaleDateString()}</p>
+                          <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mb-2">Order {order.id}</p>
+                          <p className="text-lg text-gray-900 font-light">Placed on {new Date(order.createdAt).toLocaleDateString()}</p>
                         </div>
-                        <div className="flex items-center gap-4">
-                          <div className="text-right">
-                            <p className="text-sm text-gray-500">Total Amount</p>
-                            <p className="font-bold text-gray-900">₹{order.totalAmount?.toLocaleString('en-IN')}</p>
+                        <div className="flex flex-col md:items-end gap-3">
+                          <div className="text-left md:text-right">
+                            <p className="text-2xl font-medium text-gray-900">₹{order.totalAmount?.toLocaleString('en-IN')}</p>
                           </div>
-                          <div className={`px-3 py-1 rounded-full text-xs font-bold ${
-                            order.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' :
-                            order.status === 'Processing' ? 'bg-blue-100 text-blue-800' :
-                            order.status === 'Completed' ? 'bg-green-100 text-green-800' :
-                            order.status === 'Cancelled' ? 'bg-red-100 text-red-800' :
-                            'bg-gray-100 text-gray-800'
+                          <div className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.1em] ${
+                            order.status === 'Pending' ? 'bg-yellow-50 text-yellow-700' :
+                            order.status === 'Processing' ? 'bg-blue-50 text-blue-700' :
+                            order.status === 'Completed' ? 'bg-green-50 text-green-700' :
+                            order.status === 'Cancelled' ? 'bg-red-50 text-red-700' :
+                            'bg-gray-50 text-gray-700'
                           }`}>
                             {order.status}
                           </div>
                         </div>
                       </div>
-                      <div className="space-y-3">
+                      <div className="space-y-6">
                         {order.items?.map((item: any, i: number) => {
                           const parts = item.dimensions?.split(' x ') || [];
                           const dims = parts[0] || item.dimensions;
                           const height = parts[1] ? ` x ${parts[1]} inch` : '';
                           return (
-                            <div key={i} className="flex justify-between items-start text-sm bg-gray-50 p-3 rounded-lg border border-gray-100">
-                              <div className="flex gap-3">
-                                <span className="font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md h-fit">{item.quantity}x</span>
+                            <div key={i} className="flex justify-between items-start text-sm group">
+                              <div className="flex gap-6">
+                                <span className="font-medium text-gray-400 mt-0.5">{item.quantity}x</span>
                                 <div>
-                                  <p className="font-bold text-gray-900">{item.productName}</p>
-                                  <p className="text-gray-500 text-xs mt-0.5">
+                                  <p className="font-medium text-gray-900 text-base">{item.productName}</p>
+                                  <p className="text-gray-500 mt-1 font-light">
                                     {item.sizeLabel} • {dims}{height}
                                   </p>
                                 </div>
                               </div>
                               <div className="text-right">
-                                <span className="font-bold text-gray-900">₹{(item.price * item.quantity).toLocaleString('en-IN')}</span>
+                                <span className="font-medium text-gray-900 text-base">₹{(item.price * item.quantity).toLocaleString('en-IN')}</span>
                                 {item.quantity > 1 && (
-                                  <p className="text-gray-400 text-xs mt-0.5">₹{item.price.toLocaleString('en-IN')} each</p>
+                                  <p className="text-gray-400 text-xs mt-1 font-light">₹{item.price.toLocaleString('en-IN')} each</p>
                                 )}
                               </div>
                             </div>
@@ -147,7 +139,6 @@ export default function UserDashboardPage() {
                 </div>
               )}
             </section>
-
           </div>
         </div>
       </div>
