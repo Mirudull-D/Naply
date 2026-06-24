@@ -377,14 +377,14 @@ export const categories: Category[] = [
     id: 'c3',
     name: 'Spring Mattresses',
     description: 'Innerspring and pocket spring mattresses with excellent bounce and edge support.',
-    image: 'https://images.unsplash.com/photo-1583847268964-b28ce8f311eb?auto=format&fit=crop&w=600&q=80',
+    image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=600&q=80',
     href: '/products?category=Spring',
   },
   {
     id: 'c4',
     name: 'Latex Mattresses',
     description: 'Hypoallergenic natural latex mattresses with responsive support and eco-friendly materials.',
-    image: 'https://images.unsplash.com/photo-1541123437800-1c0c0e2a2202?auto=format&fit=crop&w=600&q=80',
+    image: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=600&q=80',
     href: '/products?category=Latex',
   },
 ];
