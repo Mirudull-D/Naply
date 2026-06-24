@@ -51,13 +51,10 @@ export async function updateInquiryStatusAction(inquiryId: string, status: strin
 
 export async function getUserOrdersAction(userId: string) {
   try {
-    const { createClient } = await import('@supabase/supabase-js');
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-    );
+    const { createClient } = await import('@/lib/supabase/server');
+    const supabase = await createClient();
 
-    const { data: inquiries, error } = await supabaseAdmin
+    const { data: inquiries, error } = await supabase
       .from('inquiries')
       .select(`
         *,
@@ -79,7 +76,10 @@ export async function getUserOrdersAction(userId: string) {
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
-    if (error) throw error;
+    if (error) {
+      console.error('Supabase error in getUserOrdersAction:', error);
+      throw error;
+    }
 
     return (inquiries || []).map((inq: any) => ({
       id: inq.id,
@@ -96,7 +96,7 @@ export async function getUserOrdersAction(userId: string) {
       }))
     }));
   } catch (error) {
-    console.error('Failed to fetch user orders:', error);
+    console.error('Failed to fetch user orders for userId:', userId, 'Error:', error);
     return [];
   }
 }
