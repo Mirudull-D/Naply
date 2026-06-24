@@ -2,10 +2,10 @@ import { Product, Size } from '@/types';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
 
-// Secure admin client bypassing RLS
+// Secure admin client bypassing RLS (fallback to anon key if service role is missing to prevent crash)
 const supabaseAdmin = createSupabaseAdmin(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
+  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co',
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder'
 );
 
 export async function getProductsFromDB(): Promise<Product[]> {
@@ -119,7 +119,9 @@ export async function getOrdersFromDB() {
 }
 
 export async function addOrderToDB(order: any) {
-  const { data: newOrder, error: orderError } = await supabaseAdmin
+  const supabase = await createClient();
+
+  const { data: newOrder, error: orderError } = await supabase
     .from('orders')
     .insert({
       customer_name: order.customerName,
@@ -143,14 +145,16 @@ export async function addOrderToDB(order: any) {
     unit_price: item.price
   }));
 
-  const { error: itemsError } = await supabaseAdmin.from('order_items').insert(itemsToInsert);
+  const { error: itemsError } = await supabase.from('order_items').insert(itemsToInsert);
   if (itemsError) throw new Error(itemsError.message);
 
   return newOrder;
 }
 
 export async function addInquiryToDB(order: any) {
-  const { data: inquiry, error: inquiryError } = await supabaseAdmin
+  const supabase = await createClient();
+
+  const { data: inquiry, error: inquiryError } = await supabase
     .from('inquiries')
     .insert({
       customer_name: order.customerName,
@@ -174,7 +178,7 @@ export async function addInquiryToDB(order: any) {
     unit_price: item.price
   }));
 
-  const { error: itemsError } = await supabaseAdmin.from('inquiry_items').insert(itemsToInsert);
+  const { error: itemsError } = await supabase.from('inquiry_items').insert(itemsToInsert);
   if (itemsError) throw new Error(itemsError.message);
 
   return inquiry;

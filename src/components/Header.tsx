@@ -110,9 +110,9 @@ export default function Header() {
 
           <div className="flex items-center gap-2 md:gap-3">
             {/* Animated Search Bar */}
-            <div className="flex items-center">
+            <div className="flex items-center relative">
               <form 
-                className={`overflow-hidden transition-all duration-500 ease-in-out flex items-center ${searchOpen ? 'w-[140px] sm:w-48 md:w-64 opacity-100 mr-1 sm:mr-2' : 'w-0 opacity-0 mr-0'}`}
+                className={`absolute top-full right-0 mt-4 md:mt-6 bg-white p-2 rounded-2xl shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 origin-top-right ${searchOpen ? 'scale-100 opacity-100 w-[280px] sm:w-[320px]' : 'scale-95 opacity-0 w-[280px] sm:w-[320px] pointer-events-none'}`}
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (searchQuery.trim()) {
@@ -120,13 +120,18 @@ export default function Header() {
                   }
                 }}
               >
-                <input
-                  type="text"
-                  placeholder="Search..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-gray-100 text-sm text-gray-900 rounded-full px-4 py-2 border-transparent focus:border-transparent focus:ring-0 outline-none transition-shadow"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Search products..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-gray-50 text-sm text-gray-900 rounded-xl px-4 py-3 pr-10 border border-transparent focus:border-red-200 focus:bg-white focus:ring-4 focus:ring-red-50 outline-none transition-all"
+                  />
+                  <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary transition-colors">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                  </button>
+                </div>
               </form>
               <button
                 onClick={() => {
@@ -136,7 +141,7 @@ export default function Header() {
                     setSearchOpen(!searchOpen);
                   }
                 }}
-                className={`p-2 rounded-full transition-colors ${searchOpen ? 'text-primary bg-red-50' : 'text-gray-700 hover:bg-gray-100'}`}
+                className={`p-2 md:p-2.5 rounded-full transition-all duration-300 ${searchOpen ? 'bg-red-50 text-primary shadow-inner' : 'text-gray-700 hover:bg-gray-100 hover:scale-105'}`}
                 aria-label="Search"
               >
                 <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
@@ -238,13 +243,34 @@ export default function Header() {
                 )}
               </div>
             ))}
-            <Link
-              href="/login"
-              className="flex items-center justify-center gap-2 mt-3 border-2 border-primary text-primary px-5 py-2.5 rounded-lg font-semibold"
-              onClick={() => setMobileOpen(false)}
-            >
-              Login
-            </Link>
+            {isClient && user ? (
+              <>
+                <Link
+                  href="/user"
+                  className="flex items-center justify-center gap-2 mt-4 bg-primary text-white px-5 py-2.5 rounded-lg font-semibold shadow-sm"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                  My Profile
+                </Link>
+                <button
+                  onClick={() => { setMobileOpen(false); handleLogout(); }}
+                  className="w-full flex items-center justify-center gap-2 mt-2 border-2 border-gray-200 text-gray-700 hover:bg-gray-50 px-5 py-2.5 rounded-lg font-semibold"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                  Logout
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="flex items-center justify-center gap-2 mt-4 border-2 border-primary text-primary px-5 py-2.5 rounded-lg font-semibold hover:bg-primary/5 transition-colors"
+                onClick={() => setMobileOpen(false)}
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" /></svg>
+                Login
+              </Link>
+            )}
           </div>
         )}
       </nav>

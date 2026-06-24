@@ -169,13 +169,13 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
       </div>
 
       {/* Period Filters */}
-      <div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgb(0,0,0,0.02)] w-max">
-        <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-3">Filter:</span>
+      <div className="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgb(0,0,0,0.02)] w-full lg:w-max">
+        <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-3 hidden sm:inline">Filter:</span>
         {['All Time', 'Today', 'This Week', 'This Month', 'This Year'].map(p => (
           <button
             key={p}
             onClick={() => setPeriod(p)}
-            className={`px-5 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
+            className={`flex-1 sm:flex-none px-3 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
               period === p 
                 ? 'bg-red-600 text-white shadow-md transform scale-105' 
                 : 'bg-transparent text-gray-500 hover:bg-gray-50 hover:text-gray-900'
@@ -187,7 +187,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-8 border-b border-gray-200 px-2">
+      <div className="flex items-center gap-4 sm:gap-8 border-b border-gray-200 px-2 overflow-x-auto no-scrollbar">
         {['Revenue', 'Products', 'Categories', 'Coupons'].map(t => (
           <button
             key={t}
