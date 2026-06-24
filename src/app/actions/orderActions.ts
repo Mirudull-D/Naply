@@ -49,7 +49,7 @@ export async function updateInquiryStatusAction(inquiryId: string, status: strin
   }
 }
 
-export async function getUserOrdersAction(userName: string) {
+export async function getUserOrdersAction(userId: string) {
   try {
     const { createClient } = await import('@supabase/supabase-js');
     const supabaseAdmin = createClient(
@@ -76,7 +76,7 @@ export async function getUserOrdersAction(userName: string) {
           )
         )
       `)
-      .eq('customer_name', userName)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
     if (error) throw error;

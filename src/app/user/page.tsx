@@ -14,9 +14,8 @@ export default function UserDashboardPage() {
 
   useEffect(() => {
     setIsClient(true);
-    if (user) {
-      const userNameForOrders = profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Valued Customer';
-      getUserOrdersAction(userNameForOrders).then(setOrders);
+    if (user && user.id) {
+      getUserOrdersAction(user.id).then(setOrders);
     }
   }, [user, profile]);
 
