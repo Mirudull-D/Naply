@@ -386,7 +386,7 @@ export default async function Home() {
       {/* ────────────────── SHOP BY SIZE (BENTO LAYOUT) ────────────────── */}
       <section className="py-16 md:py-24 bg-white border-t border-gray-100">
         <div className="container-main">
-          <div className="flex flex-col md:flex-row items-end justify-between mb-12 gap-6">
+          <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-12 gap-6">
             <div>
               <span className="text-xs font-black text-gray-400 uppercase tracking-widest">
                 Find Your Fit

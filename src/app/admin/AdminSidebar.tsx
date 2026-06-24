@@ -3,7 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ 
+  className = "hidden md:flex", 
+  onLinkClick 
+}: { 
+  className?: string;
+  onLinkClick?: () => void;
+}) {
   const pathname = usePathname();
 
   const links = [
@@ -82,7 +88,7 @@ export default function AdminSidebar() {
   ];
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen shrink-0 z-50">
+    <aside className={`w-64 bg-white border-r border-gray-200 flex-col sticky top-0 h-screen shrink-0 z-50 ${className}`}>
       {/* Sidebar Header (Logo) */}
       <div className="h-16 flex items-center px-6 border-b border-gray-200 shrink-0">
         <Link href="/admin" className="flex items-center gap-2">
@@ -104,6 +110,7 @@ export default function AdminSidebar() {
             <Link 
               key={link.name} 
               href={link.href} 
+              onClick={onLinkClick}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium ${
                 isActive 
                   ? 'bg-red-600 text-white shadow-sm hover:bg-red-700' 

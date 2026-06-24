@@ -1,21 +1,61 @@
+'use client';
+
 import Link from 'next/link';
 import AdminSidebar from './AdminSidebar';
+import { useState } from 'react';
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   return (
     <div className="w-full bg-slate-50 min-h-screen flex">
-      {/* Sidebar (Left, Connected) */}
-      <AdminSidebar />
+      {/* Desktop Sidebar */}
+      <AdminSidebar className="hidden md:flex" />
+
+      {/* Mobile Sidebar */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          {/* Backdrop */}
+          <div className="fixed inset-0 bg-black/50 transition-opacity" onClick={() => setIsMobileMenuOpen(false)} />
+          
+          {/* Sidebar */}
+          <div className="relative flex w-64 max-w-xs flex-1 bg-white">
+            <div className="absolute right-0 top-0 -mr-12 pt-4">
+              <button
+                type="button"
+                className="ml-1 flex h-10 w-10 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <span className="sr-only">Close sidebar</span>
+                <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <AdminSidebar className="flex w-full" onLinkClick={() => setIsMobileMenuOpen(false)} />
+          </div>
+        </div>
+      )}
 
       {/* Main Container */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
         <header className="bg-white border-b border-gray-200 h-16 sticky top-0 z-40 px-4 sm:px-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
+            <button
+              type="button"
+              className="-ml-0.5 -mt-0.5 inline-flex h-12 w-12 items-center justify-center rounded-md text-gray-500 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary md:hidden"
+              onClick={() => setIsMobileMenuOpen(true)}
+            >
+              <span className="sr-only">Open sidebar</span>
+              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+              </svg>
+            </button>
             <Link href="/admin" className="md:hidden flex items-center gap-2">
               <span className="font-playfair text-xl font-black text-primary-dark">Palani</span>
             </Link>
