@@ -46,7 +46,7 @@ export default function CartPage() {
         .select('*')
         .eq('code', couponCode.toUpperCase())
         .eq('is_active', true)
-        .single();
+        .maybeSingle();
 
       if (error || !data) {
         setCouponError('Invalid coupon code');

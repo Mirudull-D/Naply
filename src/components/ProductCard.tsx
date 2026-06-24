@@ -21,12 +21,14 @@ export default function ProductCard({ product }: ProductCardProps) {
   const currentPrice = product.price;
   const inWishlist = isClient ? isInWishlist(product.id) : false;
 
-  // Deterministic fake sold count to avoid hydration mismatch
+  // Fake sold count based on id for demo purposes (deterministic to avoid hydration mismatch)
   const soldCount = useMemo(() => {
-    if (!product?.id) return 1500;
-    const seed = product.id.toString().split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return (seed % 3000) + 1000;
-  }, [product?.id]);
+    let hash = 0;
+    for (let i = 0; i < product.id.length; i++) {
+      hash = product.id.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return (Math.abs(hash) % 3000) + 1000;
+  }, [product.id]);
 
   // Use Set to get unique size labels
   const uniqueSizes = Array.from(new Set(product.sizes?.map(s => s.label) || []));
