@@ -3,6 +3,8 @@ import { getProductsFromDB, deleteProductFromDB } from '@/lib/db';
 import { deleteProductAction } from '@/app/actions/productActions';
 import ProductRow from './ProductRow';
 
+export const dynamic = 'force-dynamic';
+
 export default async function AdminProductsPage() {
   const products = await getProductsFromDB();
 

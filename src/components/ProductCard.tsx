@@ -85,9 +85,9 @@ export default function ProductCard({ product }: ProductCardProps) {
           <span className="text-lg font-bold text-gray-900">
             ₹{currentPrice.toLocaleString('en-IN')}
           </span>
-          {product.originalPrice && (
-            <span className="text-xs text-gray-400 line-through">
-              ₹{product.originalPrice.toLocaleString('en-IN')}
+          {product.mrp && (
+            <span className="text-sm text-gray-400 line-through">
+              ₹{product.mrp.toLocaleString('en-IN')}
             </span>
           )}
           {discount > 0 && (

@@ -127,7 +127,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
       label: 'Custom Size',
       dimensions: `${cl}x${cw} x ${height}`,
       price: calculatedPrice,
-      originalPrice: calculatedOriginal,
+      mrp: calculatedOriginal,
       inStock: true,
       dim: `${cl}x${cw}`,
       h: height
@@ -135,7 +135,16 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   }
 
   const discountedPrice = selectedVariant ? selectedVariant.price * quantity : 0;
-  const originalPrice = selectedVariant ? (selectedVariant.originalPrice || selectedVariant.price) * quantity : 0;
+  let mrpPrice = 0;
+  let dynamicDiscount = 0;
+  if (selectedVariant) {
+    if (selectedVariant.mrp && selectedVariant.mrp > selectedVariant.price) {
+      mrpPrice = selectedVariant.mrp * quantity;
+      dynamicDiscount = Math.round(((selectedVariant.mrp - selectedVariant.price) / selectedVariant.mrp) * 100);
+    } else {
+      mrpPrice = selectedVariant.price * quantity;
+    }
+  }
 
   const handleAddToCart = () => {
     if (!selectedVariant) return;
@@ -330,10 +339,10 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
             <div className="mb-4">
               <div className="flex items-end gap-3">
                 <span className="text-2xl font-black text-gray-900">₹{discountedPrice.toLocaleString('en-IN')}.00</span>
-                {discount > 0 && (
+                {dynamicDiscount > 0 && (
                   <>
-                    <span className="text-sm font-semibold text-gray-400 line-through mb-1">MRP ₹{originalPrice.toLocaleString('en-IN')}.00</span>
-                    <span className="text-sm font-semibold text-[#da2128] mb-1">({discount}% Off)</span>
+                    <span className="text-sm font-semibold text-gray-400 line-through mb-1">MRP ₹{mrpPrice.toLocaleString('en-IN')}.00</span>
+                    <span className="text-sm font-semibold text-[#da2128] mb-1">({dynamicDiscount}% Off)</span>
                   </>
                 )}
               </div>

@@ -65,7 +65,6 @@ export async function createProductAction(formData: FormData, variants: any[]) {
       name,
       description,
       material_id: material.id,
-      discount_percentage: discountPercentage,
       is_active: true
     })
     .select('id')
@@ -134,9 +133,12 @@ export async function toggleVariantStockAction(productId: string, variantId: str
   revalidatePath('/products');
 }
 
-export async function updateVariantPriceAction(productId: string, variantId: string, newPrice: number) {
+export async function updateVariantPriceAction(productId: string, variantId: string, newPrice: number, newMrp?: number) {
   const supabase = await createClient();
-  await supabase.from('variants').update({ price: newPrice }).eq('id', variantId);
+  await supabase.from('variants').update({ 
+    price: newPrice,
+    original_price: newMrp 
+  }).eq('id', variantId);
   revalidatePath('/admin/products');
   revalidatePath('/products');
 }

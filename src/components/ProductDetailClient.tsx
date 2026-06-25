@@ -124,10 +124,10 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                 <span className="text-3xl md:text-5xl font-medium text-gray-900">
                   ₹{product.price.toLocaleString('en-IN')}
                 </span>
-                {product.originalPrice && (
+                {product.mrp && (
                   <div className="flex items-center gap-4">
                     <span className="text-xl md:text-2xl text-gray-400 font-light line-through">
-                      ₹{product.originalPrice.toLocaleString('en-IN')}
+                      ₹{product.mrp.toLocaleString('en-IN')}
                     </span>
                     <span className="text-xs font-semibold text-gray-900 border border-gray-900 px-3 py-1 rounded-sm">
                       Save {discount}%

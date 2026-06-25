@@ -8,6 +8,7 @@ export default function ProductRow({ product }: { product: Product }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState<string>('');
+  const [editMrp, setEditMrp] = useState<string>('');
   
   const [isAddingVariant, setIsAddingVariant] = useState(false);
   const [newLabel, setNewLabel] = useState('');
@@ -17,11 +18,12 @@ export default function ProductRow({ product }: { product: Product }) {
   const handleEditClick = (variant: any) => {
     setEditingVariantId(variant.id);
     setEditPrice(variant.price.toString());
+    setEditMrp(variant.mrp ? variant.mrp.toString() : variant.price.toString());
   };
 
   const handleSavePrice = async (variantId: string) => {
     if (editPrice) {
-      await updateVariantPriceAction(product.id, variantId, Number(editPrice));
+      await updateVariantPriceAction(product.id, variantId, Number(editPrice), Number(editMrp) || undefined);
     }
     setEditingVariantId(null);
   };
@@ -99,7 +101,8 @@ export default function ProductRow({ product }: { product: Product }) {
                     <tr>
                       <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Size</th>
                       <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Dimension</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Price (₹)</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Selling Price (₹)</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">MRP (₹)</th>
                       <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Status</th>
                       <th className="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
                     </tr>
@@ -115,23 +118,27 @@ export default function ProductRow({ product }: { product: Product }) {
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
                           {editingVariantId === variant.id ? (
-                            <div className="flex items-center gap-2">
-                              <input 
-                                type="number" 
-                                value={editPrice}
-                                onChange={(e) => setEditPrice(e.target.value)}
-                                className="w-24 border border-gray-300 rounded-md px-2 py-1 text-sm focus:ring-orange-500 focus:border-orange-500"
-                                autoFocus
-                              />
-                              <button 
-                                onClick={() => handleSavePrice(variant.id)}
-                                className="text-green-600 hover:text-green-800"
-                              >
-                                Save
-                              </button>
-                            </div>
+                            <input 
+                              type="number" 
+                              value={editPrice}
+                              onChange={(e) => setEditPrice(e.target.value)}
+                              className="w-24 border border-gray-300 rounded-md px-2 py-1 text-sm focus:ring-orange-500 focus:border-orange-500"
+                              autoFocus
+                            />
                           ) : (
-                            <span>₹{variant.price}</span>
+                            <span className="font-semibold text-green-600">₹{variant.price}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                          {editingVariantId === variant.id ? (
+                            <input 
+                              type="number" 
+                              value={editMrp}
+                              onChange={(e) => setEditMrp(e.target.value)}
+                              className="w-24 border border-gray-300 rounded-md px-2 py-1 text-sm focus:ring-orange-500 focus:border-orange-500"
+                            />
+                          ) : (
+                            <span className="text-gray-500 line-through">₹{variant.mrp || variant.price}</span>
                           )}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-center">
@@ -150,12 +157,19 @@ export default function ProductRow({ product }: { product: Product }) {
                           </button>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
-                          {editingVariantId !== variant.id && (
+                          {editingVariantId === variant.id ? (
+                            <button 
+                              onClick={() => handleSavePrice(variant.id)}
+                              className="text-green-600 hover:text-green-900 font-semibold"
+                            >
+                              Save
+                            </button>
+                          ) : (
                             <button 
                               onClick={() => handleEditClick(variant)}
                               className="text-blue-600 hover:text-blue-900"
                             >
-                              Edit Price
+                              Edit Prices
                             </button>
                           )}
                         </td>

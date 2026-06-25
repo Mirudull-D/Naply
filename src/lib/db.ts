@@ -19,7 +19,7 @@ export async function getProductsFromDB(): Promise<Product[]> {
       *,
       materials ( name ),
       product_images ( image_url, is_primary, sort_order ),
-      variants ( id, size_name, length, width, height, price, stock, sku )
+      variants ( id, size_name, length, width, height, price, original_price, stock, sku )
     `)
     .eq('is_active', true);
 
@@ -42,17 +42,21 @@ export async function getProductsFromDB(): Promise<Product[]> {
       price: Number(v.price),
       inStock: v.stock > 0
     }));
-
-    const minPrice = sizes.length > 0 ? Math.min(...sizes.map(s => s.price)) : 0;
-    const primaryImage = sortedImages.find((img: any) => img.is_primary) || sortedImages[0];
-    
-    const materialName = m.materials?.name || 'Foam';
-    const discount = m.discount_percentage || 0;
     
     // Sort variants by price to find base price
     const sortedVariants = [...(m.variants || [])].sort((a, b) => a.price - b.price);
-    const baseOriginalPrice = sortedVariants[0]?.price || 0;
-    const basePrice = Math.round(baseOriginalPrice * (1 - discount / 100));
+    
+    const primaryImage = sortedImages.find((img: any) => img.is_primary) || sortedImages[0];
+    
+    const materialName = m.materials?.name || 'Foam';
+    const basePrice = sortedVariants[0]?.price || 0; // The actual selling price
+    let baseMrp = sortedVariants[0]?.original_price || undefined; // The actual MRP
+    
+    if (baseMrp && baseMrp <= basePrice) {
+      baseMrp = undefined;
+    }
+    
+    const discount = baseMrp ? Math.round(((baseMrp - basePrice) / baseMrp) * 100) : 0;
 
     return {
       id: m.id,
@@ -63,7 +67,7 @@ export async function getProductsFromDB(): Promise<Product[]> {
       category: materialName as any,
       subCategory: 'Custom',
       price: basePrice,
-      originalPrice: discount > 0 ? baseOriginalPrice : undefined,
+      mrp: baseMrp,
       discount: discount > 0 ? discount : undefined,
       images: sortedImages.map((img: any) => img.image_url),
       thumbnail: primaryImage ? primaryImage.image_url : (sortedImages[0]?.image_url || 'https://placehold.co/400x300/ea580c/white?text=No+Image'),
@@ -72,13 +76,18 @@ export async function getProductsFromDB(): Promise<Product[]> {
       inStock: sortedVariants.some((v: any) => v.stock > 0),
       sizes: sortedVariants.map((v: any) => {
         const varPrice = Number(v.price);
-        const varOriginalPrice = v.original_price ? Number(v.original_price) : undefined;
+        let varMrp = v.original_price ? Number(v.original_price) : undefined;
+        
+        if (varMrp && varMrp <= varPrice) {
+          varMrp = undefined;
+        }
+
         return {
           id: v.id,
           label: v.size_name || 'Standard',
           dimensions: `${v.length}" × ${v.width}"${v.height ? ` × ${v.height}"` : ''}`,
           price: varPrice,
-          originalPrice: (varOriginalPrice !== undefined && varOriginalPrice > varPrice) ? varOriginalPrice : undefined,
+          mrp: varMrp,
           inStock: v.stock > 0
         };
       }),

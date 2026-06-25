@@ -10,7 +10,7 @@ export const products: Product[] = [
     category: 'Foam',
     subCategory: 'Memory Foam',
     price: 15999,
-    originalPrice: 24999,
+    mrp: 24999,
     discount: 36,
     images: [
       'https://placehold.co/800x600/DA2128/white?text=DreamCloud+Foam',
@@ -48,7 +48,7 @@ export const products: Product[] = [
     category: 'Coir',
     subCategory: 'Natural Coir',
     price: 8999,
-    originalPrice: 12999,
+    mrp: 12999,
     discount: 30,
     images: [
       'https://placehold.co/800x600/a16207/white?text=Classic+Coir',
@@ -86,7 +86,7 @@ export const products: Product[] = [
     category: 'Spring',
     subCategory: 'Pocket Spring',
     price: 21999,
-    originalPrice: 32999,
+    mrp: 32999,
     discount: 33,
     images: [
       'https://placehold.co/800x600/0369a1/white?text=Pocket+Spring',
@@ -124,7 +124,7 @@ export const products: Product[] = [
     category: 'Latex',
     subCategory: 'Natural Latex',
     price: 28999,
-    originalPrice: 39999,
+    mrp: 39999,
     discount: 27,
     images: [
       'https://placehold.co/800x600/15803d/white?text=Natural+Latex',
@@ -162,7 +162,7 @@ export const products: Product[] = [
     category: 'Foam',
     subCategory: 'Memory Foam',
     price: 12999,
-    originalPrice: 19999,
+    mrp: 19999,
     discount: 35,
     images: [
       'https://placehold.co/800x600/dc2626/white?text=Memory+Plus',
@@ -200,7 +200,7 @@ export const products: Product[] = [
     category: 'Spring',
     subCategory: 'Bonnell Spring',
     price: 9999,
-    originalPrice: 14999,
+    mrp: 14999,
     discount: 33,
     images: [
       'https://placehold.co/800x600/6b7280/white?text=Bonnell+Spring',
@@ -238,7 +238,7 @@ export const products: Product[] = [
     category: 'Coir',
     subCategory: 'Hybrid Coir',
     price: 11999,
-    originalPrice: 16999,
+    mrp: 16999,
     discount: 29,
     images: [
       'https://placehold.co/800x600/ca8a04/white?text=Ultra+Coir',
@@ -276,7 +276,7 @@ export const products: Product[] = [
     category: 'Latex',
     subCategory: 'Organic Latex',
     price: 34999,
-    originalPrice: 45999,
+    mrp: 45999,
     discount: 24,
     images: [
       'https://placehold.co/800x600/16a34a/white?text=Organic+Latex',

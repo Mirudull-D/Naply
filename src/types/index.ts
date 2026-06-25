@@ -7,7 +7,7 @@ export interface Product {
   category: 'Foam' | 'Coir' | 'Spring' | 'Latex';
   subCategory: string;
   price: number;
-  originalPrice?: number;
+  mrp?: number;
   discount?: number;
   images: string[];
   thumbnail: string;
@@ -27,7 +27,7 @@ export interface Size {
   label: string;
   dimensions: string;
   price: number;
-  originalPrice?: number;
+  mrp?: number;
   inStock: boolean;
 }
 
