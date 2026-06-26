@@ -13,12 +13,12 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   const [activeTab, setActiveTab] = useState('Revenue');
 
   const now = new Date();
-  const isToday = (d: Date) => d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  const isThisMonth = (d: Date) => d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  const isToday = (d: Date) => !isNaN(d.getTime()) && d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  const isThisMonth = (d: Date) => !isNaN(d.getTime()) && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
 
   const filteredInquiries = useMemo(() => {
-    // ONLY process actual completed bills for analytics! Ignore raw WhatsApp leads completely.
-    const actualOrders = initialInquiries.filter(o => o.status?.toLowerCase() === 'completed');
+    // Process all orders for analytics so frontend orders show up immediately
+    const actualOrders = initialInquiries;
     
     return actualOrders.filter(order => {
       if (!order.created_at) return false;
@@ -47,11 +47,11 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   let totalItemsSold = 0;
   
   const productCount: Record<string, number> = {};
+  const categoryCount: Record<string, number> = {};
 
   // For the cards that should always reflect Today/Month regardless of filter, we check initialInquiries. 
-  // We ONLY count orders that are completed!
+  // Process all orders so new web orders are counted.
   initialInquiries.forEach(order => {
-    if (order.status?.toLowerCase() !== 'completed') return;
     const amt = order.total_amount || 0;
     const d = new Date(order.created_at || new Date());
     if (isToday(d)) todaysSales += amt;
@@ -69,12 +69,17 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     else if (notes.includes('MANUAL')) manualBills += amt;
     else onlineBills += amt;
 
-    if (order.inquiry_items && Array.isArray(order.inquiry_items)) {
-       order.inquiry_items.forEach((item: any) => {
+    const items = order.order_items || order.inquiry_items || [];
+    if (items && Array.isArray(items)) {
+       items.forEach((item: any) => {
          const qty = item.quantity || 1;
          totalItemsSold += qty;
-         const vid = item.variant_id || 'Unknown';
-         productCount[vid] = (productCount[vid] || 0) + qty;
+         
+         const productName = item.variant?.mattress?.name || 'Unknown Product';
+         productCount[productName] = (productCount[productName] || 0) + qty;
+         
+         const categoryName = item.variant?.mattress?.materials?.name || 'Mattresses';
+         categoryCount[categoryName] = (categoryCount[categoryName] || 0) + qty;
        });
     }
   });
@@ -85,10 +90,19 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   Object.keys(productCount).forEach(k => {
     if (productCount[k] > maxQty) {
       maxQty = productCount[k];
-      topProduct = k; // Ideally we'd have the name, but we have ID. We'll mock name.
+      topProduct = k; 
     }
   });
-  if (topProduct !== 'Unknown') topProduct = 'Premium Variant'; // Mocking name
+  
+  // Top Category Calculation
+  let topCategory = 'Mattresses';
+  let maxCatQty = 0;
+  Object.keys(categoryCount).forEach(k => {
+    if (categoryCount[k] > maxCatQty) {
+      maxCatQty = categoryCount[k];
+      topCategory = k;
+    }
+  });
 
   // Chart Data Calculations
   // 1. Trend Chart (Adapts to period: days vs months)
@@ -102,15 +116,20 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     ];
     filteredInquiries.forEach(order => {
       const d = new Date(order.created_at);
-      trendData[d.getMonth()].value += order.total_amount || 0;
+      const m = d.getMonth();
+      if (!isNaN(m) && trendData[m]) {
+        trendData[m].value += order.total_amount || 0;
+      }
     });
   } else {
     // Last 7 days or Days in month
     const daysMap: Record<string, number> = {};
     filteredInquiries.forEach(order => {
       const d = new Date(order.created_at);
-      const dayStr = `${d.getDate()} ${d.toLocaleString('default', { month: 'short' })}`;
-      daysMap[dayStr] = (daysMap[dayStr] || 0) + (order.total_amount || 0);
+      if (!isNaN(d.getTime())) {
+        const dayStr = `${d.getDate()} ${d.toLocaleString('default', { month: 'short' })}`;
+        daysMap[dayStr] = (daysMap[dayStr] || 0) + (order.total_amount || 0);
+      }
     });
     trendData = Object.keys(daysMap).map(k => ({ name: k, value: daysMap[k] }));
     // If empty, add dummy
@@ -128,8 +147,8 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   const barData = Object.keys(productCount)
     .sort((a, b) => productCount[b] - productCount[a])
     .slice(0, 5)
-    .map((k, i) => ({
-      name: `Variant ${i+1}`,
+    .map((k) => ({
+      name: k.length > 15 ? k.substring(0, 15) + '...' : k,
       sales: productCount[k]
     }));
   if (barData.length === 0) {
@@ -147,7 +166,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     { title: 'Manual Bills', value: `₹${manualBills.toLocaleString('en-IN')}`, desc: 'Custom manual entries', icon: '🛒', color: 'text-orange-600 bg-orange-50' },
     { title: 'Monthly Revenue', value: `₹${monthlyRevenue.toLocaleString('en-IN')}`, desc: 'Current calendar month', icon: '📊', color: 'text-purple-600 bg-purple-50' },
     { title: 'Items Sold', value: totalItemsSold.toString(), desc: 'Total product volume', icon: '📦', color: 'text-cyan-600 bg-cyan-50' },
-    { title: 'Top Category', value: 'Mattresses', desc: 'Most volume driven', icon: '🛏️', color: 'text-rose-600 bg-rose-50' },
+    { title: 'Top Category', value: topCategory, desc: 'Most volume driven', icon: '🛏️', color: 'text-rose-600 bg-rose-50' },
     { title: 'Top Product', value: topProduct, desc: 'Highest quantity sold', icon: '⭐', color: 'text-pink-600 bg-pink-50' },
   ];
 

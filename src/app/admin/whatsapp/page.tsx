@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { updateInquiryStatusAction } from '@/app/actions/orderActions';
+import { updateInquiryStatusAction, getAllInquiriesAction } from '@/app/actions/orderActions';
 
 type RequestStatus = 'Pending' | 'Contacted' | 'Completed';
 
@@ -35,32 +35,16 @@ export default function WhatsAppCenterPage() {
 
   const fetchInquiries = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('inquiries')
-      .select(`
-        *,
-        inquiry_items (
-          id,
-          quantity,
-          unit_price,
-          variant:variants (
-            size_name,
-            mattress:mattresses (
-              name
-            )
-          )
-        )
-      `)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching inquiries:', error);
+    const res = await getAllInquiriesAction();
+    
+    if (!res.success) {
+      console.error('Error fetching inquiries:', res.error);
       setLoading(false);
       return;
     }
 
-    if (data) {
-      const formattedRequests: WhatsAppRequest[] = data.map((inq: any) => ({
+    if (res.data) {
+      const formattedRequests: WhatsAppRequest[] = res.data.map((inq: any) => ({
         id: inq.id,
         customer: inq.customer_name || 'Unknown Customer',
         phone: inq.customer_phone || 'N/A',

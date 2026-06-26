@@ -1,29 +1,25 @@
 'use client';
 
 import { useState } from 'react';
-import { supabase } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
+import { toggleUserRoleAction } from '@/app/actions/orderActions';
 
 export default function UsersClient({ initialUsers }: { initialUsers: any[] }) {
   const router = useRouter();
-  const [users, setUsers] = useState(initialUsers);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const refreshUsers = async () => {
-    const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
-    if (data) setUsers(data);
+  const refreshUsers = () => {
     router.refresh();
   };
 
   const toggleRole = async (id: string, currentRole: string) => {
     if (confirm(`Are you sure you want to change this user's role?`)) {
-      const newRole = currentRole === 'Admin' ? 'Customer' : 'Admin';
-      await supabase.from('profiles').update({ role: newRole }).eq('id', id);
-      refreshUsers();
+      const newRole = currentRole?.toLowerCase() === 'admin' ? 'Customer' : 'Admin';
+      await toggleUserRoleAction(id, newRole);
     }
   };
 
-  const filteredUsers = users.filter(user => {
+  const filteredUsers = initialUsers.filter(user => {
     const searchStr = searchQuery.toLowerCase();
     return (
       (user.full_name && user.full_name.toLowerCase().includes(searchStr)) ||
@@ -87,7 +83,7 @@ export default function UsersClient({ initialUsers }: { initialUsers: any[] }) {
             <tbody className="divide-y divide-gray-100">
               {filteredUsers.length > 0 ? (
                 filteredUsers.map((user) => {
-                  const isAdmin = user.role === 'Admin';
+                  const isAdmin = user.role?.toLowerCase() === 'admin';
                   return (
                     <tr key={user.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="p-5 text-sm font-bold text-gray-900">{user.full_name || 'Unknown'}</td>
