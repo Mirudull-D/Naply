@@ -25,8 +25,40 @@ export default function ProductDetailClient({ product }: { product: Product }) {
   const [isClient, setIsClient] = useState(false);
   useEffect(() => setIsClient(true), []);
 
-  const discount = product.discount ?? 0;
   const inWishlist = isClient ? isInWishlist(product.id) : false;
+
+  // Sync parsing logic from SizeSelectorModal to ensure matching default selection
+  const parsedVariants = (product.sizes || []).map(v => {
+    const parts = v.dimensions.split(' x ');
+    let dim = parts[0];
+    let h = parts.length > 1 ? parts[1].replace(/["inch ]/g, '') : '';
+    
+    if (v.dimensions.includes('×')) {
+      const xParts = v.dimensions.split('×').map(s => s.trim().replace(/"/g, ''));
+      if (xParts.length >= 2) {
+        dim = `${xParts[0]}x${xParts[1]}`;
+        h = xParts[2] || '';
+      }
+    }
+    return { ...v, dim, h };
+  });
+
+  const availableVariants = parsedVariants.filter(v => v.inStock !== false);
+  const singleVariants = availableVariants.filter(v => v.label.toLowerCase() === 'single');
+  let targetVariants = singleVariants.length > 0 ? singleVariants : availableVariants;
+  
+  const dimVariants = targetVariants.filter(v => v.dim.toLowerCase() === '72x30');
+  targetVariants = dimVariants.length > 0 ? dimVariants : targetVariants;
+  
+  const biggestVariant = targetVariants.sort((a, b) => b.price - a.price)[0];
+
+  const displayPrice = biggestVariant ? biggestVariant.price : product.price;
+  const displayMrp = biggestVariant ? biggestVariant.mrp : product.mrp;
+  
+  // recalculate discount percentage if mrp exists
+  const displayDiscount = displayMrp && displayMrp > displayPrice 
+    ? Math.round(((displayMrp - displayPrice) / displayMrp) * 100) 
+    : (product.discount ?? 0);
 
   return (
     <div className="bg-white min-h-screen">
@@ -48,7 +80,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
               {/* Elegant Badge */}
               {product.badge && (
                 <div className="absolute top-8 left-8 text-[10px] font-bold tracking-[0.2em] uppercase text-gray-900">
-                  {discount > 0 && product.badge === 'Hot Deal' ? `${discount}% OFF` : product.badge}
+                  {displayDiscount > 0 && product.badge === 'Hot Deal' ? `${displayDiscount}% OFF` : product.badge}
                 </div>
               )}
             </div>
@@ -122,15 +154,15 @@ export default function ProductDetailClient({ product }: { product: Product }) {
             <div className="mb-16">
               <div className="flex items-baseline gap-4 mb-3">
                 <span className="text-3xl md:text-5xl font-medium text-gray-900">
-                  ₹{product.price.toLocaleString('en-IN')}
+                  ₹{displayPrice.toLocaleString('en-IN')}
                 </span>
-                {product.mrp && (
+                {displayMrp && (
                   <div className="flex items-center gap-4">
                     <span className="text-xl md:text-2xl text-gray-400 font-light line-through">
-                      ₹{product.mrp.toLocaleString('en-IN')}
+                      ₹{displayMrp.toLocaleString('en-IN')}
                     </span>
                     <span className="text-xs font-semibold text-gray-900 border border-gray-900 px-3 py-1 rounded-sm">
-                      Save {discount}%
+                      Save {displayDiscount}%
                     </span>
                   </div>
                 )}

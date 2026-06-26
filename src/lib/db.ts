@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
 
 // Secure admin client bypassing RLS (fallback to anon key if service role is missing to prevent crash)
-const supabaseAdmin = createSupabaseAdmin(
+export const supabaseAdmin = createSupabaseAdmin(
   process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co',
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder'
 );
@@ -116,21 +116,55 @@ export async function updateProductInDB(updatedProduct: Product) {
 }
 
 export async function getOrdersFromDB() {
-  const { data: orders, error } = await supabaseAdmin
+  const { data: posOrders, error: posError } = await supabaseAdmin
     .from('orders')
-    .select('*, order_items(*)');
+    .select(`
+      *,
+      order_items (
+        *,
+        variant:variants (
+          size_name,
+          mattress:mattresses (
+            name,
+            materials ( name )
+          )
+        )
+      )
+    `);
+    
+  const { data: webInquiries, error: webError } = await supabaseAdmin
+    .from('inquiries')
+    .select(`
+      *,
+      inquiry_items (
+        *,
+        variant:variants (
+          size_name,
+          mattress:mattresses (
+            name,
+            materials ( name )
+          )
+        )
+      )
+    `);
   
-  if (error) {
-    console.error('Error fetching orders:', error);
-    return [];
+  if (posError) {
+    console.error('Error fetching orders:', posError);
   }
-  return orders;
+  if (webError) {
+    console.error('Error fetching inquiries:', webError);
+  }
+  
+  const allOrders = [
+    ...(posOrders || []),
+    ...(webInquiries || [])
+  ];
+  
+  return allOrders;
 }
 
 export async function addOrderToDB(order: any) {
-  const supabase = await createClient();
-
-  const { data: newOrder, error: orderError } = await supabase
+  const { data: newOrder, error: orderError } = await supabaseAdmin
     .from('orders')
     .insert({
       customer_name: order.customerName,
@@ -154,16 +188,14 @@ export async function addOrderToDB(order: any) {
     unit_price: item.price
   }));
 
-  const { error: itemsError } = await supabase.from('order_items').insert(itemsToInsert);
+  const { error: itemsError } = await supabaseAdmin.from('order_items').insert(itemsToInsert);
   if (itemsError) throw new Error(itemsError.message);
 
   return newOrder;
 }
 
 export async function addInquiryToDB(order: any) {
-  const supabase = await createClient();
-
-  const { data: inquiry, error: inquiryError } = await supabase
+  const { data: inquiry, error: inquiryError } = await supabaseAdmin
     .from('inquiries')
     .insert({
       customer_name: order.customerName,
@@ -187,7 +219,7 @@ export async function addInquiryToDB(order: any) {
     unit_price: item.price
   }));
 
-  const { error: itemsError } = await supabase.from('inquiry_items').insert(itemsToInsert);
+  const { error: itemsError } = await supabaseAdmin.from('inquiry_items').insert(itemsToInsert);
   if (itemsError) throw new Error(itemsError.message);
 
   return inquiry;
