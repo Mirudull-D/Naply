@@ -30,9 +30,13 @@ export async function updateSession(request: NextRequest) {
   // IMPORTANT: Avoid writing any logic between createServerClient and
   // supabase.auth.getUser(). A simple mistake could make it very hard to debug
   // issues with cross-site request forgery (CSRF) and others.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  let user = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch (err) {
+    console.error('Middleware Supabase Network Error:', err);
+  }
 
   // Define your protected routes here
   const isProtectedRoute = 
@@ -64,7 +68,7 @@ export async function updateSession(request: NextRequest) {
       .eq('id', user.id)
       .single()
 
-    if (profile?.role !== 'ADMIN') {
+    if (profile?.role?.toUpperCase() !== 'ADMIN') {
       // User is logged in but not an admin, redirect to home
       const url = request.nextUrl.clone()
       url.pathname = '/'

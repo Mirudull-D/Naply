@@ -57,11 +57,18 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
     if (isOpen && parsedVariants.length > 0) {
       setIsAdded(false);
       
-      const firstAvailable = parsedVariants.find(v => v.inStock !== false);
-      if (firstAvailable) {
-        setBedSize(firstAvailable.label);
-        setHeight(firstAvailable.h);
-        setDimension(firstAvailable.dim);
+      const availableVariants = parsedVariants.filter(v => v.inStock !== false);
+      const singleVariants = availableVariants.filter(v => v.label.toLowerCase() === 'single');
+      let targetVariants = singleVariants.length > 0 ? singleVariants : availableVariants;
+      
+      const dimVariants = targetVariants.filter(v => v.dim.toLowerCase() === '72x30');
+      targetVariants = dimVariants.length > 0 ? dimVariants : targetVariants;
+      
+      const biggestVariant = targetVariants.sort((a, b) => b.price - a.price)[0];
+      if (biggestVariant) {
+        setBedSize(biggestVariant.label);
+        setHeight(biggestVariant.h);
+        setDimension(biggestVariant.dim);
       }
       setQuantity(1);
     }
