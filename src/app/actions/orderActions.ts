@@ -27,6 +27,35 @@ export async function placeInquiryAction(orderData: any) {
   }
 }
 
+export async function getAllInquiriesAction() {
+  try {
+    const { supabaseAdmin } = await import('@/lib/db');
+    const { data, error } = await supabaseAdmin
+      .from('inquiries')
+      .select(`
+        *,
+        inquiry_items (
+          id,
+          quantity,
+          unit_price,
+          variant:variants (
+            size_name,
+            mattress:mattresses (
+              name
+            )
+          )
+        )
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return { success: true, data };
+  } catch (error) {
+    console.error('Failed to fetch inquiries:', error);
+    return { success: false, error: 'Failed to fetch inquiries' };
+  }
+}
+
 export async function updateOrderStatusAction(orderId: string, status: string) {
   try {
     await updateOrderStatusInDB(orderId, status);
@@ -98,5 +127,22 @@ export async function getUserOrdersAction(userId: string) {
   } catch (error) {
     console.error('Failed to fetch user orders for userId:', userId, 'Error:', error);
     return [];
+  }
+}
+
+export async function toggleUserRoleAction(userId: string, newRole: string) {
+  try {
+    const { supabaseAdmin } = await import('@/lib/db');
+    const { error } = await supabaseAdmin
+      .from('profiles')
+      .update({ role: newRole })
+      .eq('id', userId);
+
+    if (error) throw error;
+    revalidatePath('/admin/users');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to update user role:', error);
+    return { success: false, error: 'Failed to update user role' };
   }
 }

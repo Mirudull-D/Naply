@@ -1,20 +1,25 @@
 import Link from 'next/link';
 import { getProductsFromDB, getOrdersFromDB } from '@/lib/db';
-import StatusDropdown from '@/components/StatusDropdown';
 
 export default async function AdminDashboard() {
   const products = await getProductsFromDB();
-  const orders = await getOrdersFromDB();
+  const allOrders = await getOrdersFromDB();
   
   const totalVariants = products.reduce((acc: number, prod: any) => acc + (prod.sizes?.length || 0), 0);
-  const totalRevenue = orders.reduce((acc: number, order: any) => acc + (order.totalAmount || 0), 0);
+  
+  const completedOrders = allOrders.filter(o => o.status?.toLowerCase() === 'completed');
+  const pendingInquiries = allOrders.filter(o => o.status?.toLowerCase() === 'pending' || o.status?.toLowerCase() === 'contacted');
+  
+  const totalRevenue = completedOrders.reduce((acc: number, order: any) => acc + (order.total_amount || 0), 0);
+  
+  const onlineOrdersCount = completedOrders.filter(o => !o.notes?.includes('OFFLINE') && !o.notes?.includes('MANUAL')).length;
 
   return (
     <div className="p-6 md:p-10">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Dashboard Overview</h1>
-            <p className="text-gray-500 mt-1">Track your store's performance and recent orders.</p>
+            <h1 className="text-3xl font-bold text-gray-900">Control Center</h1>
+            <p className="text-gray-500 mt-1">Overview of your store's live metrics.</p>
           </div>
           <Link href="/admin/billing" className="bg-primary hover:bg-primary-dark text-white font-bold py-3 px-6 rounded-xl transition-all shadow-md flex items-center gap-2">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -22,8 +27,9 @@ export default async function AdminDashboard() {
           </Link>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+        {/* 6 Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+          
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4">
             <div className="w-12 h-12 rounded-xl bg-orange-50 text-primary flex items-center justify-center flex-shrink-0">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -39,8 +45,28 @@ export default async function AdminDashboard() {
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-500 mb-1">Total Orders</p>
-              <h3 className="text-2xl font-bold text-gray-900">{orders.length}</h3>
+              <p className="text-sm font-medium text-gray-500 mb-1">Completed Orders</p>
+              <h3 className="text-2xl font-bold text-gray-900">{completedOrders.length}</h3>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-yellow-50 text-yellow-600 flex items-center justify-center flex-shrink-0">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" /></svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-500 mb-1">Pending Inquiries (WhatsApp)</p>
+              <h3 className="text-2xl font-bold text-gray-900">{pendingInquiries.length}</h3>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center flex-shrink-0">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" /></svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-500 mb-1">Online Store Orders</p>
+              <h3 className="text-2xl font-bold text-gray-900">{onlineOrdersCount}</h3>
             </div>
           </div>
 
@@ -49,7 +75,7 @@ export default async function AdminDashboard() {
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-500 mb-1">Products</p>
+              <p className="text-sm font-medium text-gray-500 mb-1">Total Products</p>
               <h3 className="text-2xl font-bold text-gray-900">{products.length}</h3>
             </div>
           </div>
@@ -63,70 +89,8 @@ export default async function AdminDashboard() {
               <h3 className="text-2xl font-bold text-gray-900">{totalVariants}</h3>
             </div>
           </div>
-        </div>
-
-        {/* Detailed Orders Section */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-            <h2 className="text-lg font-bold text-gray-900">Recent POS Orders</h2>
-            <div className="flex gap-2">
-              <span className="px-3 py-1 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-600 shadow-sm cursor-pointer hover:bg-gray-50 transition-colors">All</span>
-              <span className="px-3 py-1 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-600 shadow-sm cursor-pointer hover:bg-gray-50 transition-colors">Pending</span>
-            </div>
-          </div>
           
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-white border-b border-gray-100 text-sm font-bold text-gray-500 uppercase tracking-wider">
-                  <th className="px-6 py-4">Order ID & Date</th>
-                  <th className="px-6 py-4">Customer</th>
-                  <th className="px-6 py-4">Items Summary</th>
-                  <th className="px-6 py-4">Total Amount</th>
-                  <th className="px-6 py-4">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {orders.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
-                      <div className="flex flex-col items-center">
-                        <svg className="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
-                        <p>No orders found.</p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  [...orders].map((order: any) => (
-                    <tr key={order.id} className="hover:bg-gray-50/50 transition-colors">
-                      <td className="px-6 py-4">
-                        <div className="font-bold text-gray-900 truncate max-w-[120px]" title={order.id}>INV-{order.id.split('-')[0].toUpperCase()}</div>
-                        <div className="text-xs text-gray-500 mt-1">{new Date(order.created_at).toLocaleString()}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="font-medium text-gray-900">{order.customer_name || 'Walk-in'}</div>
-                        <div className="text-xs text-gray-500 mt-1">{order.customer_phone || 'N/A'}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="text-xs text-gray-700 whitespace-pre-line max-h-20 overflow-y-auto w-64">
-                          {order.notes || 'No details'}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="font-bold text-gray-900">₹{(order.total_amount || 0).toLocaleString('en-IN')}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-md text-xs font-bold uppercase border border-emerald-200/50 inline-block">
-                          {order.status || 'Completed'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
         </div>
-      </div>
     </div>
   );
 }

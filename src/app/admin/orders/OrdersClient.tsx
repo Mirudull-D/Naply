@@ -25,7 +25,10 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
 
   const yearCounters: Record<string, number> = {};
 
-  const ordersWithInvoice = chronologicallySortedOrders.map((order) => {
+  // Only show completed orders in the main POS Orders tab
+  const completedOrders = chronologicallySortedOrders.filter(o => o.status?.toLowerCase() === 'completed');
+
+  const ordersWithInvoice = completedOrders.map((order) => {
     const year = new Date(order.created_at || new Date()).getFullYear().toString();
     if (!yearCounters[year]) {
       yearCounters[year] = 0;
@@ -69,7 +72,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4">
         <div className="flex items-center gap-3">
           <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 tracking-tight">
-            Order Management <span className="text-gray-400 text-sm font-medium ml-1">(POS Bills only)</span>
+            Order Management
           </h1>
         </div>
         <Link href="/admin/billing" className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-sm transition-colors flex items-center gap-2 shadow-sm">
@@ -181,9 +184,9 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
               {displayOrders.length > 0 ? (
                 displayOrders.map((order: any, i) => {
                   const type = getBillType(order.notes);
-                  const invoiceString = `INV-${order.id?.split('-')[0].toUpperCase()}`;
+                  const invoiceString = `INV-${order.invoice_year}-${order.invoice_number.toString().padStart(4, '0')}`;
                   return (
-                    <tr key={order.id} className="hover:bg-red-50/30 transition-colors">
+                    <tr key={`${order.id}-${i}`} className="hover:bg-red-50/30 transition-colors">
                       <td className="p-5 text-xs font-bold text-red-600">{invoiceString}</td>
                       <td className="p-5 text-xs font-bold text-gray-800">{order.customer_name || 'Walk-in Customer'}</td>
                       <td className="p-5 text-xs font-semibold text-gray-600">{order.customer_phone || '-'}</td>

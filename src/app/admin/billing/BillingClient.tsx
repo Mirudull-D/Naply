@@ -313,8 +313,7 @@ export default function BillingClient() {
       return;
     }
     
-    const sourceLabel = billingMode === 'online' ? 'ONLINE ORDER' : 'OFFLINE POS';
-    let message = `*INVOICE FROM PALANI BED HOUSE (${sourceLabel})*\n\n`;
+    let message = `*INVOICE FROM PALANI BED HOUSE*\n\n`;
     message += `Customer Name: ${customerName || 'Valued Customer'}\n`;
     message += `Mobile Number: ${phone}\n\n`;
     message += `*Items Ordered:*\n`;

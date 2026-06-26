@@ -1,11 +1,10 @@
-import { createClient } from '@/lib/supabase/server';
+import { supabaseAdmin } from '@/lib/db';
 import UsersClient from './UsersClient';
 
 export const dynamic = 'force-dynamic';
 
 export default async function UsersPage() {
-  const supabase = await createClient();
-  const { data: users } = await supabase
+  const { data: users } = await supabaseAdmin
     .from('profiles')
     .select('*')
     .order('created_at', { ascending: false });
