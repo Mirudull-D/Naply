@@ -6,6 +6,7 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { type Product } from '@/types';
 import SizeSelectorModal from './SizeSelectorModal';
+import ReviewSection from './ReviewSection';
 
 export default function ProductDetailClient({ product }: { product: Product }) {
   // Use actual product images or fallback
@@ -264,6 +265,8 @@ export default function ProductDetailClient({ product }: { product: Product }) {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
       />
+
+      <ReviewSection productId={product.id} productSlug={product.slug || product.id} />
     </div>
   );
 }

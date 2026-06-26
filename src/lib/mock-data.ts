@@ -405,7 +405,6 @@ export const navItems: NavItem[] = [
   { label: 'Beds', href: '/products?category=Beds' },
   { label: 'Bedspreads', href: '/products?category=Bedspreads' },
   { label: 'Pillows', href: '/products?category=Pillows' },
-  { label: 'Inquiry', href: '/inquiry' },
   { label: 'Contact', href: '/contact' },
 ];
 

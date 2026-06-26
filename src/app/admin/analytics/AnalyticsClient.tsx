@@ -11,6 +11,8 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   const router = useRouter();
   const [period, setPeriod] = useState('All Time');
   const [activeTab, setActiveTab] = useState('Revenue');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
 
   const now = new Date();
   const isToday = (d: Date) => !isNaN(d.getTime()) && d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
@@ -32,9 +34,15 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
       }
       if (period === 'This Month') return isThisMonth(d);
       if (period === 'This Year') return d.getFullYear() === now.getFullYear();
+      if (period === 'Custom' && customFrom && customTo) {
+        const from = new Date(customFrom);
+        const to = new Date(customTo);
+        to.setHours(23, 59, 59, 999);
+        return d >= from && d <= to;
+      }
       return true;
     });
-  }, [initialInquiries, period]);
+  }, [initialInquiries, period, customFrom, customTo]);
 
   // Aggregate Stats based on filteredInquiries
   let totalRevenue = 0;
@@ -203,6 +211,34 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
             {p}
           </button>
         ))}
+        <button
+          onClick={() => setPeriod('Custom')}
+          className={`flex-1 sm:flex-none px-3 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all duration-300 ${
+            period === 'Custom'
+              ? 'bg-gray-900 text-white shadow-md transform scale-105'
+              : 'bg-transparent text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+          }`}
+        >
+          Custom
+        </button>
+        {period === 'Custom' && (
+          <div className="flex items-center gap-2 pl-2 border-l border-gray-100">
+            <input
+              type="date"
+              value={customFrom}
+              onChange={e => setCustomFrom(e.target.value)}
+              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-300 cursor-pointer"
+            />
+            <span className="text-gray-300 font-bold">→</span>
+            <input
+              type="date"
+              value={customTo}
+              onChange={e => setCustomTo(e.target.value)}
+              min={customFrom}
+              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-300 cursor-pointer"
+            />
+          </div>
+        )}
       </div>
 
       {/* Tabs */}
