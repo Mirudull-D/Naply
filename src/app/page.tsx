@@ -9,6 +9,7 @@ import {
 } from "@/components/HeroAnimated";
 import { testimonials, categories } from "@/lib/mock-data";
 import { getProductsFromDB } from "@/lib/db";
+import HomeReviewButton from "@/components/HomeReviewButton";
 
 const trustBadges = [
   {
@@ -450,11 +451,16 @@ export default async function Home() {
       {testimonials.length > 0 && (
         <section className="py-16 md:py-24 overflow-hidden">
           <div className="container-main mb-12">
-            <SectionHeading
-              eyebrow="Social Proof"
-              title="What Our Customers Say"
-              sub="Trusted by hundreds of customers across Tamil Nadu"
-            />
+            <div className="relative flex flex-col items-center text-center">
+              <SectionHeading
+                eyebrow="Social Proof"
+                title="What Our Customers Say"
+                sub="Trusted by hundreds of customers across Tamil Nadu"
+              />
+              <div className="md:absolute md:right-0 md:bottom-0 mt-4 md:mt-0">
+                <HomeReviewButton />
+              </div>
+            </div>
           </div>
           <div className="relative w-full before:absolute before:left-0 before:top-0 before:z-10 before:h-full before:w-16 md:before:w-32 before:bg-gradient-to-r before:from-white before:to-transparent after:absolute after:right-0 after:top-0 after:z-10 after:h-full after:w-16 md:after:w-32 after:bg-gradient-to-l after:from-white after:to-transparent">
             <div className="flex gap-6 w-max animate-marquee pause-marquee py-4">
@@ -495,6 +501,28 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      {/* ────────────────── WRITE A REVIEW CTA ────────────────── */}
+      <section className="py-16 md:py-20 bg-gray-50 border-t border-gray-100">
+        <div className="container-main">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-8 bg-white rounded-3xl px-8 py-10 md:px-12 md:py-12 shadow-sm border border-gray-100">
+            <div className="text-center md:text-left">
+              <div className="flex justify-center md:justify-start gap-0.5 mb-3">
+                {[1,2,3,4,5].map(s => (
+                  <svg key={s} className="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                ))}
+              </div>
+              <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-2">Loved your purchase?</h2>
+              <p className="text-gray-500 font-medium max-w-md">Share your experience and help other customers make the right choice. Your feedback means the world to us!</p>
+            </div>
+            <div className="flex-shrink-0">
+              <HomeReviewButton />
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* ────────────────── CTA ────────────────── */}
       <section className="py-16 md:py-28 bg-[#0a0a0f] text-white relative overflow-hidden">

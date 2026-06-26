@@ -75,13 +75,22 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="container-main py-4 flex flex-col md:flex-row items-center justify-between gap-2">
+        <div className="container-main py-4 grid grid-cols-3 items-center gap-2">
           <p className="text-gray-400 text-sm">
-            &copy; {new Date().getFullYear()} Palani Bed House. All rights reserved.
+            &copy; {new Date().getFullYear()} Palani Bed House.
           </p>
-          <div className="flex items-center gap-4 text-sm">
-            <Link href="/privacy" className="text-gray-400 hover:text-primary-light transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="text-gray-400 hover:text-primary-light transition-colors">Terms of Service</Link>
+          <p className="text-gray-400 text-xs text-center">
+            Powered by{' '}
+            <a href="https://www.cenexasystems.com/" target="_blank" rel="noopener noreferrer" className="text-white font-semibold hover:text-primary-light transition-colors">
+              Cenexa Systems
+            </a>
+          </p>
+          <div className="flex items-center justify-end gap-2 text-[11px] font-black uppercase tracking-widest">
+            <span className="text-white/70 hover:text-primary-light transition-colors cursor-default">Comfort</span>
+            <span className="text-white/20">·</span>
+            <span className="text-white/70 hover:text-primary-light transition-colors cursor-default">Refreshed</span>
+            <span className="text-white/20">·</span>
+            <span className="text-white/70 hover:text-primary-light transition-colors cursor-default">Reliable</span>
           </div>
         </div>
       </div>
