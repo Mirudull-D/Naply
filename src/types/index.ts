@@ -4,7 +4,7 @@ export interface Product {
   name: string;
   description: string;
   shortDescription: string;
-  category: 'Foam' | 'Coir' | 'Spring' | 'Latex';
+  category: string;
   subCategory: string;
   price: number;
   mrp?: number;

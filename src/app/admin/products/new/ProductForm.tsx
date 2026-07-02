@@ -8,7 +8,7 @@ import { createProductAction } from '@/app/actions/productActions';
 export default function ProductForm() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [variants, setVariants] = useState([{ size: 'Single', height: '6', dimension: '72x30', price: '' }]);
+  const [variants, setVariants] = useState([{ size: 'Single', height: '6', dimension: '72x30', price: '', mrp: '' }]);
   const [activeTab, setActiveTab] = useState('Single');
   const availableSizes = ['Single', 'Double', 'Queen', 'King', 'Custom Size'];
 
@@ -61,14 +61,15 @@ export default function ProductForm() {
       size: activeTab, 
       height: lastVariant?.height || '6', 
       dimension: '', 
-      price: ''
+      price: '',
+      mrp: ''
     }]);
   };
 
   const duplicateVariant = (index: number) => {
     const variantToCopy = variants[index];
     const newVariants = [...variants];
-    newVariants.splice(index + 1, 0, { ...variantToCopy, price: '' });
+    newVariants.splice(index + 1, 0, { ...variantToCopy, price: '', mrp: '' });
     setVariants(newVariants);
   };
 
@@ -91,7 +92,8 @@ export default function ProductForm() {
       size: activeTab,
       height: heightToUse,
       dimension: dim,
-      price: ''
+      price: '',
+      mrp: ''
     }));
 
     setVariants([...otherVariants, ...newTabVariants]);
@@ -162,7 +164,12 @@ export default function ProductForm() {
               <option>Foam</option>
               <option>Coir</option>
               <option>Spring</option>
-              <option>Latex</option>
+              <option>Natural Latex</option>
+              <option>Hybrid</option>
+              <option>Memory Foam</option>
+              <option>Beds</option>
+              <option>Bedspreads</option>
+              <option>Pillows</option>
             </select>
           </div>
           <div>
@@ -302,7 +309,18 @@ export default function ProductForm() {
                         />
                       </div>
                       <div className="flex-1 min-w-[200px]">
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Price (₹)</label>
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">MRP (₹)</label>
+                        <input 
+                          type="number" 
+                          required
+                          value={(variant as any).mrp || ''}
+                          onChange={(e) => updateVariant(index, 'mrp', e.target.value)}
+                          placeholder="0.00"
+                          className="w-full h-14 border-gray-200 rounded-xl shadow-sm px-4 border text-lg font-bold text-gray-900 focus:border-gray-400 focus:ring-gray-400 bg-gray-50/50"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-[200px]">
+                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Selling Price (₹)</label>
                         <input 
                           type="number" 
                           required
