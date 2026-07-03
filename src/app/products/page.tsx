@@ -4,14 +4,14 @@ import SortSelect from "@/components/SortSelect";
 import { categories } from "@/lib/mock-data";
 import { getProductsFromDB } from "@/lib/db";
 
-const materials = ["Foam", "Coir", "Spring", "Latex"] as const;
+const materials = ["Foam", "Coir", "Spring", "Natural Latex"] as const;
 
 function getCategoryValue(name: string): string {
   const map: Record<string, string> = {
     "Foam Mattresses": "Foam",
     "Coir Mattresses": "Coir",
     "Spring Mattresses": "Spring",
-    "Latex Mattresses": "Latex",
+    "Natural Latex Mattresses": "Natural Latex",
   };
   return map[name] ?? name;
 }

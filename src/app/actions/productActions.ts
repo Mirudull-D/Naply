@@ -96,6 +96,7 @@ export async function createProductAction(formData: FormData, variants: any[]) {
       width,
       height,
       price: Number(v.price),
+      original_price: v.mrp ? Number(v.mrp) : Number(v.price),
       stock: 10, // default stock
       sku: `${name.substring(0,3).toUpperCase()}-${v.size.substring(0,2).toUpperCase()}-${length}x${width}x${height}`
     };

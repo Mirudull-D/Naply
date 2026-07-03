@@ -382,10 +382,24 @@ export const categories: Category[] = [
   },
   {
     id: 'c4',
-    name: 'Latex Mattresses',
+    name: 'Natural Latex Mattresses',
     description: 'Hypoallergenic natural latex mattresses with responsive support and eco-friendly materials.',
     image: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=600&q=80',
-    href: '/products?category=Latex',
+    href: '/products?category=Natural%20Latex',
+  },
+  {
+    id: 'c5',
+    name: 'Pillows',
+    description: 'Supportive and comfortable pillows for a perfect night\'s sleep.',
+    image: 'https://images.unsplash.com/photo-1584100936595-c0654b355040?auto=format&fit=crop&w=600&q=80',
+    href: '/products?category=Pillows',
+  },
+  {
+    id: 'c6',
+    name: 'Bedspreads',
+    description: 'Beautiful and luxurious bedspreads for a perfect bedroom.',
+    image: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=600&q=80',
+    href: '/products?category=Bedspreads',
   },
 ];
 
@@ -399,10 +413,9 @@ export const navItems: NavItem[] = [
       { label: 'Foam Mattresses', href: '/products?category=Foam' },
       { label: 'Coir Mattresses', href: '/products?category=Coir' },
       { label: 'Spring Mattresses', href: '/products?category=Spring' },
-      { label: 'Latex Mattresses', href: '/products?category=Latex' },
+      { label: 'Natural Latex Mattresses', href: '/products?category=Natural%20Latex' },
     ],
   },
-  { label: 'Beds', href: '/products?category=Beds' },
   { label: 'Bedspreads', href: '/products?category=Bedspreads' },
   { label: 'Pillows', href: '/products?category=Pillows' },
   { label: 'Contact', href: '/contact' },
