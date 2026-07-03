@@ -4,24 +4,19 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export default function AdminSidebar({ 
-  className = "hidden md:flex", 
-  onLinkClick 
+  className = "", 
+  onLinkClick,
+  isCollapsed = false,
+  onToggle
 }: { 
   className?: string;
   onLinkClick?: () => void;
+  isCollapsed?: boolean;
+  onToggle?: () => void;
 }) {
   const pathname = usePathname();
 
   const links = [
-    {
-      name: 'Control Center',
-      href: '/admin',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-        </svg>
-      )
-    },
     {
       name: 'WhatsApp',
       href: '/admin/whatsapp',
@@ -88,13 +83,22 @@ export default function AdminSidebar({
   ];
 
   return (
-    <aside className={`w-64 bg-white border-r border-gray-200 flex-col sticky top-0 h-screen shrink-0 z-50 ${className}`}>
+    <aside className={`bg-white border-r border-gray-200 flex-col sticky top-0 h-screen shrink-0 z-50 transition-all duration-300 ${className}`}>
       {/* Sidebar Header (Logo) */}
-      <div className="h-16 flex items-center px-6 border-b border-gray-200 shrink-0">
-        <Link href="/admin" className="flex items-center gap-2">
-          <span className="font-playfair text-2xl font-black text-primary-dark">Palani</span>
-          <span className="text-[0.65rem] font-bold text-gray-500 tracking-[0.2em] uppercase mt-1">Admin</span>
-        </Link>
+      <div className={`h-16 flex items-center ${isCollapsed ? 'justify-center px-0' : 'justify-between px-6'} border-b border-gray-200 shrink-0`}>
+        {!isCollapsed && (
+          <Link href="/admin" className="flex items-center gap-2">
+            <span className="font-playfair text-2xl font-black text-primary-dark">Palani</span>
+            <span className="text-[0.65rem] font-bold text-gray-500 tracking-[0.2em] uppercase mt-1">Admin</span>
+          </Link>
+        )}
+        {onToggle && (
+          <button onClick={onToggle} className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isCollapsed ? "M13 5l7 7-7 7M5 5l7 7-7 7" : "M11 19l-7-7 7-7M19 19l-7-7 7-7"} />
+            </svg>
+          </button>
+        )}
       </div>
       
       {/* Navigation Links */}
@@ -111,14 +115,15 @@ export default function AdminSidebar({
               key={link.name} 
               href={link.href} 
               onClick={onLinkClick}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium ${
+              className={`flex items-center gap-3 py-3 rounded-xl transition-all font-medium ${isCollapsed ? 'justify-center px-0' : 'px-4'} ${
                 isActive 
                   ? 'bg-red-600 text-white shadow-sm hover:bg-red-700' 
                   : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
               }`}
+              title={isCollapsed ? link.name : undefined}
             >
               {link.icon}
-              {link.name}
+              {!isCollapsed && link.name}
             </Link>
           );
         })}

@@ -10,11 +10,16 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
 
   return (
     <div className="w-full bg-slate-50 min-h-screen flex">
       {/* Desktop Sidebar */}
-      <AdminSidebar className="hidden md:flex" />
+      <AdminSidebar 
+        className={`hidden md:flex transition-all duration-300 ${isDesktopSidebarOpen ? 'w-64' : 'w-20'}`} 
+        isCollapsed={!isDesktopSidebarOpen}
+        onToggle={() => setIsDesktopSidebarOpen(!isDesktopSidebarOpen)}
+      />
 
       {/* Mobile Sidebar */}
       {isMobileMenuOpen && (
@@ -72,9 +77,16 @@ export default function AdminLayout({
         </header>
 
         {/* Content Area */}
-        <main className="flex-1 p-4 sm:p-8">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6 min-h-[calc(100vh-10rem)]">
+        <main className="flex-1 p-4 sm:p-8 flex flex-col">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6 flex-1">
             {children}
+          </div>
+          
+          {/* Admin Footer */}
+          <div className="mt-8 pt-6 border-t border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest shrink-0">
+            <span>© {new Date().getFullYear()} ALL RIGHTS RESERVED. PALANI BED HOUSE.</span>
+            <span>POWERED BY <span className="text-red-600">CENEXA SYSTEMS</span> ©{new Date().getFullYear()}</span>
+            <span className="text-red-600 italic tracking-normal text-xs font-serif">• PREMIUM SLEEP EXPERIENCES.</span>
           </div>
         </main>
       </div>
