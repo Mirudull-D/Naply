@@ -416,6 +416,7 @@ export const navItems: NavItem[] = [
       { label: 'Natural Latex Mattresses', href: '/products?category=Natural%20Latex' },
     ],
   },
+  { label: 'Beds', href: '/products?category=Beds' },
   { label: 'Bedspreads', href: '/products?category=Bedspreads' },
   { label: 'Pillows', href: '/products?category=Pillows' },
   { label: 'Contact', href: '/contact' },
