@@ -212,19 +212,7 @@ export default function ProductForm() {
             )}
           </div>
           
-          <div className="col-span-1 md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Discount Percentage (%)</label>
-            <input 
-              type="number" 
-              name="discount"
-              min="0"
-              max="99"
-              defaultValue="0"
-              className="w-full bg-white border-gray-200 rounded-xl shadow-sm p-3 border focus:border-orange-500 focus:ring-orange-500 transition-colors" 
-              placeholder="e.g. 15 for 15% off" 
-            />
-            <p className="text-xs text-gray-500 mt-1">This discount will be applied automatically to all sizes/variants of this product.</p>
-          </div>
+
         </div>
       </section>
 

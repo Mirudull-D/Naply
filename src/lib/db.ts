@@ -99,65 +99,7 @@ export async function getProductsFromDB(): Promise<Product[]> {
     };
   });
 
-  const mockPillows: Product = {
-    id: 'mock-pillow-1',
-    slug: 'kurlon-premium-pillow',
-    name: 'Kurlon Premium Pillow',
-    description: 'Experience plush comfort and neck support with premium Kurl-on pillows.',
-    shortDescription: 'Plush comfort and great neck support with premium Kurl-on pillows.',
-    category: 'Pillows',
-    subCategory: 'Pillow',
-    price: 699,
-    mrp: 999,
-    discount: 30,
-    images: ['https://images.unsplash.com/photo-1584100936595-c0654b355040?auto=format&fit=crop&w=800&q=80'],
-    thumbnail: 'https://images.unsplash.com/photo-1584100936595-c0654b355040?auto=format&fit=crop&w=400&q=80',
-    rating: 4.8,
-    reviewCount: 42,
-    inStock: true,
-    sizes: [
-      { id: 'mp-1', label: 'Standard Pillow', dimensions: '24" × 16"', price: 699, mrp: 999, inStock: true },
-      { id: 'mp-2', label: 'King Pillow', dimensions: '30" × 20"', price: 999, mrp: 1399, inStock: true }
-    ],
-    materials: ['Hollow Fiber', 'Cotton Cover'],
-    features: ['Hypoallergenic', 'Neck support', 'Breathable cover'],
-    specifications: {
-      'Warranty': '1 Year',
-      'Filler': 'Hollow Conjugate Fiber',
-      'Cover': '100% Cotton'
-    }
-  };
-
-  const mockBedspreads: Product = {
-    id: 'mock-bedspread-1',
-    slug: 'cotton-floral-bedspread',
-    name: 'Cotton Floral Bedspread',
-    description: 'Add a touch of elegance to your bedroom with our 100% cotton floral print bedspreads.',
-    shortDescription: 'Elegantly designed 100% cotton floral print bedspreads.',
-    category: 'Bedspreads',
-    subCategory: 'Bedspread',
-    price: 1299,
-    mrp: 1999,
-    discount: 35,
-    images: ['https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80'],
-    thumbnail: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=400&q=80',
-    rating: 4.7,
-    reviewCount: 36,
-    inStock: true,
-    sizes: [
-      { id: 'mb-1', label: 'Double Bedspread', dimensions: '90" × 100"', price: 1299, mrp: 1999, inStock: true },
-      { id: 'mb-2', label: 'King Bedspread', dimensions: '108" × 108"', price: 1799, mrp: 2699, inStock: true }
-    ],
-    materials: ['100% Cotton'],
-    features: ['Soft texture', 'Vibrant floral patterns', 'Machine washable'],
-    specifications: {
-      'Warranty': 'No Warranty',
-      'Material': '100% Pure Cotton',
-      'Thread Count': '200 TC'
-    }
-  };
-
-  return [...mattressesList, mockPillows, mockBedspreads];
+  return mattressesList;
 }
 
 // Below are placeholders for other operations.

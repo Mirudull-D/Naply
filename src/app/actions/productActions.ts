@@ -109,6 +109,12 @@ export async function createProductAction(formData: FormData, variants: any[]) {
 }
 
 export async function deleteProductAction(productId: string) {
+  // Validate UUID format before sending to Supabase
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidRegex.test(productId)) {
+    throw new Error('Invalid product ID format. Cannot delete non-database products.');
+  }
+
   const supabase = await createClient();
   
   // Delete related records first to avoid foreign key constraints

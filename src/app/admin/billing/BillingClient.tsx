@@ -73,12 +73,9 @@ export default function BillingClient() {
 
         if (mattresses) {
           mattresses.forEach((m: any) => {
-            const matName = m.materials?.name || 'Foam';
-            let category = 'Other';
-            if (matName.toLowerCase().includes('foam')) category = 'Foam';
-            else if (matName.toLowerCase().includes('coir')) category = 'Coir';
-            else if (matName.toLowerCase().includes('spring') || matName.toLowerCase().includes('hybrid')) category = 'Spring';
-            else if (matName.toLowerCase().includes('latex')) category = 'Latex';
+            const matName = m.materials?.name || 'Other';
+            // Use material name directly as category (capitalize first letter)
+            const category = matName.charAt(0).toUpperCase() + matName.slice(1);
 
             const pImages = m.product_images || [];
             const primaryImg = pImages.find((img: any) => img.is_primary) || pImages[0];
@@ -100,28 +97,7 @@ export default function BillingClient() {
           });
         }
 
-        // Add mock items for Pillows and Bedspreads for quick access
-        const mockPillows: DBProduct = {
-          id: 'mock-pillow-1',
-          name: 'Kurlon Premium Pillow',
-          category: 'Pillows',
-          variants: [
-            { id: 'mp-1', size_name: 'Standard Pillow', dimensions: '24" × 16"', price: 699, stock: 100 },
-            { id: 'mp-2', size_name: 'King Pillow', dimensions: '30" × 20"', price: 999, stock: 100 }
-          ]
-        };
-        
-        const mockBedspreads: DBProduct = {
-          id: 'mock-bedspread-1',
-          name: 'Cotton Floral Bedspread',
-          category: 'Bedspreads',
-          variants: [
-            { id: 'mb-1', size_name: 'Double Bedspread', dimensions: '90" × 100"', price: 1299, stock: 100 },
-            { id: 'mb-2', size_name: 'King Bedspread', dimensions: '108" × 108"', price: 1799, stock: 100 }
-          ]
-        };
-
-        setDbProducts([...mappedProducts, mockPillows, mockBedspreads]);
+        setDbProducts(mappedProducts);
 
         // 2. Fetch active coupons
         const { data: coupons } = await supabase
@@ -396,7 +372,7 @@ export default function BillingClient() {
     setAmountReceived(0);
   };
 
-  const categoriesList = ['Foam', 'Coir', 'Spring', 'Latex', 'Pillows', 'Bedspreads'];
+  const categoriesList = [...new Set(dbProducts.map(p => p.category))].sort();
   const cleanPhoneInput = phone.replace(/[^0-9]/g, '');
   const isPhoneValid = cleanPhoneInput.length === 10;
 
