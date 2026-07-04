@@ -301,7 +301,7 @@ export default function BillingClient() {
   const totalDiscount = discountAmount + manualDiscountAmount;
   const finalTotal = Math.max(0, subtotal - totalDiscount) + deliveryFee;
 
-  const generateWhatsAppBill = () => {
+  const generateWhatsAppBill = async () => {
     if (!phone) {
       alert("Please enter the customer's WhatsApp number.");
       return;
@@ -313,11 +313,27 @@ export default function BillingClient() {
       return;
     }
     
-    let message = `🧾 *INVOICE FROM PALANI BED HOUSE* 🛏️\n\n`;
-    message += `👤 *Customer Details:*\n`;
-    message += `📛 Name: ${customerName || 'Valued Customer'}\n`;
-    message += `📱 Mobile: ${phone}\n\n`;
-    message += `🛒 *Items Ordered:*\n\n`;
+    const em = {
+      star:     String.fromCodePoint(0x2B50),
+      bell:     String.fromCodePoint(0x1F514),
+      person:   String.fromCodePoint(0x1F464),
+      phone:    String.fromCodePoint(0x1F4DE),
+      mobile:   String.fromCodePoint(0x1F4F1),
+      cart:     String.fromCodePoint(0x1F6D2),
+      package:  String.fromCodePoint(0x1F4E6),
+      tag:      String.fromCodePoint(0x1F516),
+      dollar:   String.fromCodePoint(0x1F4B5),
+      ticket:   String.fromCodePoint(0x1F3AB),
+      money:    String.fromCodePoint(0x1F4B0),
+      truck:    String.fromCodePoint(0x1F69A),
+      sparkle:  String.fromCodePoint(0x2728),
+    };
+
+    let message = `${em.star} *INVOICE FROM PALANI BED HOUSE* ${em.bell}\n\n`;
+    message += `${em.person} *Customer Details:*\n`;
+    message += `${em.phone} Name: ${customerName || 'Valued Customer'}\n`;
+    message += `${em.mobile} Mobile: ${phone}\n\n`;
+    message += `${em.cart} *Items Ordered:*\n\n`;
     
     let validItemCount = 0;
     items.forEach((item) => {
@@ -325,7 +341,7 @@ export default function BillingClient() {
         validItemCount++;
         // Format lines with newlines indented for readability
         const formattedName = item.name.split('\n').map((line, i) => i === 0 ? line : `   ${line}`).join('\n');
-        message += `📦 ${validItemCount}. ${formattedName}\n   • 🔢 Qty: ${item.quantity}\n   • 💵 ₹${(item.price * item.quantity).toLocaleString('en-IN')}\n\n`;
+        message += `${em.package} ${validItemCount}. ${formattedName}\n   \u2022 Qty: ${item.quantity}\n   \u2022 ${em.dollar} \u20B9${(item.price * item.quantity).toLocaleString('en-IN')}\n\n`;
       }
     });
 
@@ -334,19 +350,19 @@ export default function BillingClient() {
       return;
     }
     
-    message += `📊 *Bill Summary:*\n`;
-    message += `• Subtotal: ₹${subtotal.toLocaleString('en-IN')}\n`;
+    message += `${em.star} *Bill Summary:*\n`;
+    message += `\u2022 Subtotal: \u20B9${subtotal.toLocaleString('en-IN')}\n`;
     if (activeCouponObj && discountAmount > 0) {
-      message += `• 🎟️ Coupon: ${activeCouponObj.code} (-₹${discountAmount.toLocaleString('en-IN')})\n`;
+      message += `\u2022 ${em.ticket} Coupon: ${activeCouponObj.code} (-\u20B9${discountAmount.toLocaleString('en-IN')})\n`;
     }
     if (manualDiscountAmount > 0) {
-      message += `• 📉 Discount: -₹${manualDiscountAmount.toLocaleString('en-IN')}\n`;
+      message += `\u2022 ${em.tag} Discount: -\u20B9${manualDiscountAmount.toLocaleString('en-IN')}\n`;
     }
     if (deliveryFee > 0) {
-      message += `• 🚚 Delivery: ₹${deliveryFee.toLocaleString('en-IN')}\n`;
+      message += `\u2022 ${em.truck} Delivery: \u20B9${deliveryFee.toLocaleString('en-IN')}\n`;
     }
-    message += `\n💰 *Total Amount: ₹${finalTotal.toLocaleString('en-IN')}*\n\n`;
-    message += `🙏 Thank you for choosing Palani Bed House! ✨`;
+    message += `\n${em.money} *Total Amount: \u20B9${finalTotal.toLocaleString('en-IN')}*\n\n`;
+    message += `Thank you for choosing Palani Bed House! ${em.sparkle}`;
 
     const orderData = {
       customerName: customerName || 'Walk-in Customer',
@@ -367,7 +383,7 @@ export default function BillingClient() {
 
     placeOrderAction(orderData).catch(err => console.error("Failed to save POS order", err));
 
-    const whatsappUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(message)}`;
+    const whatsappUrl = `https://api.whatsapp.com/send/?phone=91${cleanPhone}&text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
 
     // Clear form automatically for the next bill
@@ -487,14 +503,14 @@ export default function BillingClient() {
 
           {/* Items Card */}
           <div className="bg-white p-6 rounded-3xl border-0 shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-gray-100 flex flex-col">
-            <div className="flex justify-between items-center mb-5">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2.5">
                 <svg className="w-5.5 h-5.5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
                 </svg>
                 Order Items
               </h2>
-              <div className="flex gap-2">
+              <div className="flex gap-2 justify-end w-full sm:w-auto">
                 <button
                   onClick={clearOrder}
                   className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold px-3.5 py-2 rounded-xl transition-all border border-gray-200"
@@ -562,52 +578,55 @@ export default function BillingClient() {
                       </div>
                     </div>
 
-                    {/* Price Input */}
-                    <div className="w-full sm:w-28">
-                      <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Price (₹)</label>
-                      <input
-                        type="number"
-                        value={item.price}
-                        onChange={e => updateItem(index, 'price', Number(e.target.value))}
-                        className="w-full border-0 bg-white shadow-sm ring-1 ring-gray-200 rounded-xl px-3 py-2.5 text-xs md:text-sm font-extrabold focus:ring-2 focus:ring-red-500/20 outline-none transition-all"
-                        min="0"
-                      />
-                    </div>
-
-                    {/* Quantity Selector */}
-                    <div className="w-full sm:w-28 shrink-0">
-                      <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Qty</label>
-                      <div className="flex items-center h-[38px] md:h-[42px] bg-white shadow-sm border border-red-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-red-500/20">
-                        <button
-                          type="button"
-                          onClick={() => updateItem(index, 'quantity', Math.max(1, item.quantity - 1))}
-                          className="w-9 h-full hover:bg-red-50 flex items-center justify-center text-sm font-bold border-r border-red-100 text-red-600"
-                        >
-                          -
-                        </button>
-                        <span className="flex-1 text-center text-xs md:text-sm font-bold text-gray-800">
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateItem(index, 'quantity', item.quantity + 1)}
-                          className="w-9 h-full hover:bg-red-50 flex items-center justify-center text-sm font-bold border-l border-red-100 text-red-600"
-                        >
-                          +
-                        </button>
+                    {/* Price, Qty and Delete Row */}
+                    <div className="flex items-end gap-3 w-full sm:w-auto">
+                      {/* Price Input */}
+                      <div className="flex-1 sm:w-28">
+                        <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Price (₹)</label>
+                        <input
+                          type="number"
+                          value={item.price}
+                          onChange={e => updateItem(index, 'price', Number(e.target.value))}
+                          className="w-full border-0 bg-white shadow-sm ring-1 ring-gray-200 rounded-xl px-3 py-2.5 text-xs md:text-sm font-extrabold focus:ring-2 focus:ring-red-500/20 outline-none transition-all"
+                          min="0"
+                        />
                       </div>
-                    </div>
 
-                    {/* Remove Action Row */}
-                    <button
-                      type="button"
-                      onClick={() => removeItem(index)}
-                      className="p-2 text-red-500 hover:bg-red-50 rounded-xl shrink-0 mb-0.5 transition-colors border border-transparent hover:border-red-150"
-                    >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
+                      {/* Quantity Selector */}
+                      <div className="w-24 sm:w-28 shrink-0">
+                        <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Qty</label>
+                        <div className="flex items-center h-[38px] md:h-[42px] bg-white shadow-sm border border-red-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-red-500/20">
+                          <button
+                            type="button"
+                            onClick={() => updateItem(index, 'quantity', Math.max(1, item.quantity - 1))}
+                            className="w-8 sm:w-9 h-full hover:bg-red-50 flex items-center justify-center text-sm font-bold border-r border-red-100 text-red-600"
+                          >
+                            -
+                          </button>
+                          <span className="flex-1 text-center text-xs md:text-sm font-bold text-gray-800">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateItem(index, 'quantity', item.quantity + 1)}
+                            className="w-8 sm:w-9 h-full hover:bg-red-50 flex items-center justify-center text-sm font-bold border-l border-red-100 text-red-600"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Remove Action Button */}
+                      <button
+                        type="button"
+                        onClick={() => removeItem(index)}
+                        className="p-2.5 text-red-500 bg-red-50 hover:bg-red-100 hover:text-red-700 rounded-xl transition-colors border border-red-100 mb-[1px] shrink-0"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    </div>
 
                   </div>
                 );

@@ -61,7 +61,7 @@ export default function AdminLayout({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
               </svg>
             </button>
-            <Link href="/admin" className="md:hidden flex items-center gap-2">
+            <Link href="/admin/whatsapp" className="md:hidden flex items-center gap-2">
               <span className="font-playfair text-xl font-black text-primary-dark">Palani</span>
             </Link>
             <h1 className="text-lg font-bold text-gray-800 tracking-tight hidden sm:block">Dashboard</h1>
