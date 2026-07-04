@@ -313,10 +313,11 @@ export default function BillingClient() {
       return;
     }
     
-    let message = `*INVOICE FROM PALANI BED HOUSE*\n\n`;
-    message += `Customer Name: ${customerName || 'Valued Customer'}\n`;
-    message += `Mobile Number: ${phone}\n\n`;
-    message += `*Items Ordered:*\n`;
+    let message = `🧾 *INVOICE FROM PALANI BED HOUSE* 🛏️\n\n`;
+    message += `👤 *Customer Details:*\n`;
+    message += `📛 Name: ${customerName || 'Valued Customer'}\n`;
+    message += `📱 Mobile: ${phone}\n\n`;
+    message += `🛒 *Items Ordered:*\n\n`;
     
     let validItemCount = 0;
     items.forEach((item) => {
@@ -324,7 +325,7 @@ export default function BillingClient() {
         validItemCount++;
         // Format lines with newlines indented for readability
         const formattedName = item.name.split('\n').map((line, i) => i === 0 ? line : `   ${line}`).join('\n');
-        message += `${validItemCount}. ${formattedName} (x${item.quantity}) - ₹${(item.price * item.quantity).toLocaleString('en-IN')}\n`;
+        message += `📦 ${validItemCount}. ${formattedName}\n   • 🔢 Qty: ${item.quantity}\n   • 💵 ₹${(item.price * item.quantity).toLocaleString('en-IN')}\n\n`;
       }
     });
 
@@ -333,18 +334,19 @@ export default function BillingClient() {
       return;
     }
     
-    message += `\nSubtotal: ₹${subtotal.toLocaleString('en-IN')}\n`;
+    message += `📊 *Bill Summary:*\n`;
+    message += `• Subtotal: ₹${subtotal.toLocaleString('en-IN')}\n`;
     if (activeCouponObj && discountAmount > 0) {
-      message += `Coupon Applied: ${activeCouponObj.code} (-₹${discountAmount.toLocaleString('en-IN')})\n`;
+      message += `• 🎟️ Coupon: ${activeCouponObj.code} (-₹${discountAmount.toLocaleString('en-IN')})\n`;
     }
     if (manualDiscountAmount > 0) {
-      message += `Discount: -₹${manualDiscountAmount.toLocaleString('en-IN')}\n`;
+      message += `• 📉 Discount: -₹${manualDiscountAmount.toLocaleString('en-IN')}\n`;
     }
     if (deliveryFee > 0) {
-      message += `Delivery Fee: ₹${deliveryFee.toLocaleString('en-IN')}\n`;
+      message += `• 🚚 Delivery: ₹${deliveryFee.toLocaleString('en-IN')}\n`;
     }
-    message += `*Total Amount: ₹${finalTotal.toLocaleString('en-IN')}*\n\n`;
-    message += `Thank you for choosing Palani Bed House!`;
+    message += `\n💰 *Total Amount: ₹${finalTotal.toLocaleString('en-IN')}*\n\n`;
+    message += `🙏 Thank you for choosing Palani Bed House! ✨`;
 
     const orderData = {
       customerName: customerName || 'Walk-in Customer',

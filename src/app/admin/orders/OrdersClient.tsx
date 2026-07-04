@@ -6,9 +6,9 @@ import Link from 'next/link';
 export default function OrdersClient({ initialOrders }: { initialOrders: any[] }) {
   const [billFilter, setBillFilter] = useState('All Bills');
   const [dateFilter, setDateFilter] = useState('All');
-  const [searchInvoice, setSearchInvoice] = useState('');
-  const [searchName, setSearchName] = useState('');
-  const [searchPhone, setSearchPhone] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
 
   const getBillType = (notes: string) => {
     if (!notes) return 'ONLINE';
@@ -48,9 +48,34 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
     }
     
     const invString = `INV-${order.invoice_year}-${order.invoice_number.toString().padStart(4, '0')}`;
-    if (searchInvoice && !invString.toLowerCase().includes(searchInvoice.toLowerCase())) return false;
-    if (searchName && !order.customer_name?.toLowerCase().includes(searchName.toLowerCase())) return false;
-    if (searchPhone && !order.customer_phone?.includes(searchPhone)) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const matchInv = invString.toLowerCase().includes(q);
+      const matchName = order.customer_name?.toLowerCase().includes(q);
+      const matchPhone = order.customer_phone?.includes(q);
+      if (!matchInv && !matchName && !matchPhone) return false;
+    }
+    
+    if (dateFilter !== 'All') {
+      const d = new Date(order.created_at || 0);
+      const now = new Date();
+      if (dateFilter === 'Today') {
+        if (d.getDate() !== now.getDate() || d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return false;
+      } else if (dateFilter === 'This Week') {
+        const weekAgo = new Date();
+        weekAgo.setDate(now.getDate() - 7);
+        if (d < weekAgo) return false;
+      } else if (dateFilter === 'This Month') {
+        if (d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return false;
+      } else if (dateFilter === 'Custom Range') {
+        if (customFrom && customTo) {
+          const from = new Date(customFrom);
+          const to = new Date(customTo);
+          to.setHours(23, 59, 59, 999);
+          if (d < from || d > to) return false;
+        }
+      }
+    }
     
     return true;
   });
@@ -82,76 +107,79 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
       </div>
 
       {/* Filters Area */}
-      <div className="bg-white rounded-3xl border-0 shadow-[0_4px_20px_rgb(0,0,0,0.03)] ring-1 ring-gray-100 p-6 space-y-5">
+      <div className="bg-white rounded-3xl border-0 shadow-[0_4px_20px_rgb(0,0,0,0.03)] ring-1 ring-gray-100 p-6">
         
-        {/* Bill Type Pills */}
-        <div className="flex gap-2 flex-wrap">
-          {['All Bills', 'Offline', 'Online', 'Manual'].map(f => (
-            <button
-              key={f}
-              onClick={() => setBillFilter(f)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${
-                billFilter === f ? 'bg-red-600 text-white' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
+        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
+          
+          <div className="flex flex-col gap-4">
+            {/* Bill Type Pills */}
+            <div className="flex gap-2 flex-wrap items-center">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mr-2">Type</span>
+              {['All Bills', 'Offline', 'Online', 'Manual'].map(f => (
+                <button
+                  key={f}
+                  onClick={() => setBillFilter(f)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                    billFilter === f ? 'bg-red-600 text-white shadow-sm' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
 
-        {/* Date Pills */}
-        <div className="flex gap-2 items-center flex-wrap">
-          {['Today', 'This Week', 'This Month', 'Custom Range'].map(d => (
-            <button
-              key={d}
-              onClick={() => setDateFilter(d)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${
-                dateFilter === d ? 'bg-red-600 text-white' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              {d}
-            </button>
-          ))}
-          <button onClick={() => setDateFilter('All')} className="text-red-500 text-xs font-bold ml-2 hover:underline">
-            Clear Dates
-          </button>
-        </div>
+            {/* Date Pills */}
+            <div className="flex gap-2 items-center flex-wrap">
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mr-2">Date</span>
+              {['Today', 'This Week', 'This Month', 'Custom Range'].map(d => (
+                <button
+                  key={d}
+                  onClick={() => setDateFilter(d)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                    dateFilter === d ? 'bg-gray-900 text-white shadow-sm' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  {d}
+                </button>
+              ))}
+              
+              {dateFilter === 'Custom Range' && (
+                <div className="flex items-center gap-2 ml-2 bg-gray-50 rounded-full px-3 py-1 border border-gray-200 shadow-inner">
+                  <input
+                    type="date"
+                    value={customFrom}
+                    onChange={e => setCustomFrom(e.target.value)}
+                    className="bg-transparent border-none text-xs font-semibold focus:outline-none focus:ring-0 text-gray-700 w-auto cursor-pointer"
+                  />
+                  <span className="text-gray-400 text-xs font-bold">to</span>
+                  <input
+                    type="date"
+                    value={customTo}
+                    onChange={e => setCustomTo(e.target.value)}
+                    className="bg-transparent border-none text-xs font-semibold focus:outline-none focus:ring-0 text-gray-700 w-auto cursor-pointer"
+                  />
+                </div>
+              )}
+              
+              <button onClick={() => setDateFilter('All')} className="text-red-500 text-xs font-bold ml-3 hover:underline">
+                Clear Dates
+              </button>
+            </div>
+          </div>
 
-        {/* Search Row */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <input
-            type="text"
-            placeholder="Invoice / Bill No"
-            value={searchInvoice}
-            onChange={e => setSearchInvoice(e.target.value)}
-            className="w-full bg-white border border-gray-800 rounded-xl px-4 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none"
-          />
-          <input
-            type="text"
-            placeholder="Customer Name"
-            value={searchName}
-            onChange={e => setSearchName(e.target.value)}
-            className="w-full bg-gray-50 border-0 rounded-xl px-4 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none"
-          />
-          <input
-            type="text"
-            placeholder="Mobile Number"
-            value={searchPhone}
-            onChange={e => setSearchPhone(e.target.value)}
-            className="w-full bg-gray-50 border-0 rounded-xl px-4 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none"
-          />
-          <input
-            type="text"
-            placeholder="dd-mm-yyyy"
-            className="w-full bg-gray-50 border-0 rounded-xl px-4 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none"
-          />
-        </div>
+          {/* Unified Search Bar */}
+          <div className="w-full xl:w-80 relative shrink-0">
+             <input
+               type="text"
+               placeholder="Search invoice, name, phone..."
+               value={searchQuery}
+               onChange={e => setSearchQuery(e.target.value)}
+               className="w-full bg-white border border-gray-200 shadow-sm rounded-full pl-11 pr-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all placeholder:text-gray-400"
+             />
+             <svg className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          </div>
 
-        {/* Search Button */}
-        <button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl transition-colors text-sm flex justify-center items-center gap-2">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-          Search Bills
-        </button>
+        </div>
       </div>
 
       {/* Table Area */}
