@@ -387,20 +387,6 @@ export const categories: Category[] = [
     image: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=600&q=80',
     href: '/products?category=Natural%20Latex',
   },
-  {
-    id: 'c5',
-    name: 'Pillows',
-    description: 'Supportive and comfortable pillows for a perfect night\'s sleep.',
-    image: 'https://images.unsplash.com/photo-1584100936595-c0654b355040?auto=format&fit=crop&w=600&q=80',
-    href: '/products?category=Pillows',
-  },
-  {
-    id: 'c6',
-    name: 'Bedspreads',
-    description: 'Beautiful and luxurious bedspreads for a perfect bedroom.',
-    image: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=600&q=80',
-    href: '/products?category=Bedspreads',
-  },
 ];
 
 export const navItems: NavItem[] = [

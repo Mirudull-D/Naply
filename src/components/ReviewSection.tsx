@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { submitReviewAction, getReviewsAction } from '@/app/actions/reviewActions';
+import { getReviewsAction } from '@/app/actions/reviewActions';
 
 interface Review {
   id: string;
@@ -73,15 +73,6 @@ function ReviewCard({ review }: { review: Review }) {
 export default function ReviewSection({ productId, productSlug }: { productId: string; productSlug: string }) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState('');
-  const [showForm, setShowForm] = useState(false);
-
-  const [name, setName] = useState('');
-  const [rating, setRating] = useState(0);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
 
   useEffect(() => {
     getReviewsAction(productId).then(res => {
@@ -93,27 +84,6 @@ export default function ReviewSection({ productId, productSlug }: { productId: s
   const avgRating = reviews.length > 0
     ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length)
     : 0;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || rating === 0 || !body.trim()) {
-      setError('Please fill in your name, select a rating, and write a review.');
-      return;
-    }
-    setError('');
-    setSubmitting(true);
-    const res = await submitReviewAction({ product_id: productId, reviewer_name: name, rating, title, body });
-    setSubmitting(false);
-    if (res.success) {
-      setSubmitted(true);
-      setShowForm(false);
-      // Refresh reviews
-      const fresh = await getReviewsAction(productId);
-      if (fresh.success) setReviews(fresh.data);
-    } else {
-      setError(res.error || 'Something went wrong. Please try again.');
-    }
-  };
 
   return (
     <section className="w-full max-w-7xl mx-auto px-4 md:px-8 py-12 border-t border-gray-100">
@@ -129,91 +99,7 @@ export default function ReviewSection({ productId, productSlug }: { productId: s
             </div>
           )}
         </div>
-        {!showForm && !submitted && (
-          <button
-            onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm transition-colors shadow-sm"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-            Write a Review
-          </button>
-        )}
       </div>
-
-      {/* Review Form */}
-      {showForm && (
-        <form onSubmit={handleSubmit} className="bg-gray-50 rounded-2xl p-6 mb-8 border border-gray-100">
-          <h3 className="text-lg font-bold text-gray-900 mb-5">Share Your Experience</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Your Name <span className="text-red-500">*</span></label>
-              <input
-                type="text"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                placeholder="e.g. Anand S"
-                className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-red-500/20 outline-none transition"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Rating <span className="text-red-500">*</span></label>
-              <div className="flex items-center gap-2 mt-1">
-                <StarRating rating={rating} interactive onSelect={setRating} />
-                {rating > 0 && <span className="text-sm text-gray-500 font-medium">{['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'][rating]}</span>}
-              </div>
-            </div>
-          </div>
-          <div className="mb-4">
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Review Title</label>
-            <input
-              type="text"
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              placeholder="e.g. Best mattress I've ever bought!"
-              className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-red-500/20 outline-none transition"
-            />
-          </div>
-          <div className="mb-4">
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Your Review <span className="text-red-500">*</span></label>
-            <textarea
-              value={body}
-              onChange={e => setBody(e.target.value)}
-              placeholder="Share your experience with this product — comfort, quality, delivery..."
-              rows={4}
-              className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-red-500/20 outline-none transition resize-none"
-            />
-          </div>
-          {error && <p className="text-red-500 text-sm font-medium mb-3">{error}</p>}
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-6 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold rounded-xl text-sm transition-colors"
-            >
-              {submitting ? 'Submitting...' : 'Submit Review'}
-            </button>
-            <button
-              type="button"
-              onClick={() => { setShowForm(false); setError(''); }}
-              className="px-6 py-2.5 bg-white border border-gray-200 text-gray-600 font-bold rounded-xl text-sm hover:bg-gray-50 transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Success Banner */}
-      {submitted && (
-        <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl px-5 py-4 mb-8">
-          <svg className="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <p className="text-sm font-semibold text-emerald-700">Thank you! Your review has been submitted successfully.</p>
-        </div>
-      )}
 
       {/* Reviews List */}
       {loading ? (

@@ -41,7 +41,10 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
 
   const availableSizes = Array.from(new Set(parsedVariants.filter(v => v.inStock !== false).map(v => v.label)));
   const productSizes = Array.from(new Set(parsedVariants.map(v => v.label))).filter(Boolean);
-  if (!productSizes.includes('Custom Size')) productSizes.push('Custom Size');
+  const isMattress = product.category && !['pillows', 'bedspreads'].includes(product.category.toLowerCase());
+  if (isMattress && !productSizes.includes('Custom Size')) {
+    productSizes.push('Custom Size');
+  }
   const productHeights = Array.from(new Set(parsedVariants.map(v => v.h))).filter(Boolean).sort((a, b) => Number(a) - Number(b));
 
   const [bedSize, setBedSize] = useState<string>('');
@@ -51,6 +54,8 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   const [customWidth, setCustomWidth] = useState<string>('36');
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [isBuyingNow, setIsBuyingNow] = useState(false);
 
   // Initialize
   useEffect(() => {
@@ -154,15 +159,22 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   }
 
   const handleAddToCart = () => {
-    if (!selectedVariant) return;
-    addItem(product, selectedVariant as Size, quantity);
-    setIsAdded(true);
+    if (!selectedVariant || isAddingToCart || isBuyingNow) return;
+    setIsAddingToCart(true);
+    setTimeout(() => {
+      addItem(product, selectedVariant as Size, quantity);
+      setIsAdded(true);
+      setIsAddingToCart(false);
+    }, 600);
   };
 
   const handleBuyNow = () => {
-    if (!selectedVariant) return;
-    addItem(product, selectedVariant as Size, quantity);
-    router.push('/cart');
+    if (!selectedVariant || isAddingToCart || isBuyingNow) return;
+    setIsBuyingNow(true);
+    setTimeout(() => {
+      addItem(product, selectedVariant as Size, quantity);
+      router.push('/cart');
+    }, 600);
   };
 
   if (isAdded && selectedVariant) {
@@ -212,8 +224,8 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
       onClick={handleBackdropClick}
     >
       <div 
-        style={{ backgroundColor: 'white', borderRadius: '16px', width: '100%', maxWidth: '500px', maxHeight: '95vh', overflowY: 'auto', padding: '24px', position: 'relative' }}
-        className="shadow-2xl scrollbar-hide"
+        style={{ backgroundColor: 'white', borderRadius: '16px', width: '100%', maxWidth: '500px', maxHeight: '92vh', overflowY: 'auto', position: 'relative' }}
+        className="shadow-2xl scrollbar-hide p-5 sm:p-6 mx-4"
       >
         <button
           onClick={onClose}
@@ -264,7 +276,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
                     key={h}
                     disabled={!isAvailable}
                     onClick={() => setHeight(h)}
-                    className={`px-8 py-2 text-sm font-medium rounded-lg border transition-all flex-grow sm:flex-grow-0 text-center
+                    className={`px-6 sm:px-8 py-2 text-sm font-medium rounded-lg border transition-all flex-grow sm:flex-grow-0 text-center
                       ${height === h 
                         ? 'border-[#da2128] text-[#da2128] bg-white' 
                         : isAvailable 
@@ -281,7 +293,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
           </div>
 
           {/* Dimension and Quantity Section */}
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1">
               <label className="block text-sm font-bold text-gray-800 mb-3">Dimension (inch)</label>
               {bedSize === 'Custom Size' ? (
@@ -302,7 +314,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
                   value={dimension}
                   onChange={(e) => setDimension(e.target.value)}
                   disabled={availableDims.length === 0}
-                  className="w-full appearance-none bg-gray-50 border-none rounded-lg px-4 py-3 text-sm font-medium text-gray-700 outline-none focus:ring-1 focus:ring-[#da2128] disabled:opacity-60"
+                  className="w-full appearance-none bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm font-medium text-gray-700 outline-none focus:ring-1 focus:ring-[#da2128] disabled:opacity-60"
                 >
                   {availableDims.length > 0 ? (
                     availableDims.map(dim => (
@@ -319,9 +331,9 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
               )}
             </div>
 
-            <div className="w-32">
+            <div className="w-full sm:w-32">
               <label className="block text-sm font-bold text-gray-800 mb-3">Quantity</label>
-              <div className="flex items-center justify-between bg-gray-50 rounded-lg px-2 py-2">
+              <div className="flex items-center justify-between bg-gray-50 rounded-lg px-2 py-2 border border-gray-100">
                 <button
                   type="button"
                   onClick={() => setQuantity(q => Math.max(1, q - 1))}
@@ -342,34 +354,50 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
           </div>
 
           {/* Pricing and Action Buttons */}
-          <div className="pt-6">
+          <div className="pt-4 border-t border-gray-100">
             <div className="mb-4">
-              <div className="flex items-end gap-3">
-                <span className="text-2xl font-black text-gray-900">₹{discountedPrice.toLocaleString('en-IN')}.00</span>
+              <div className="flex flex-wrap items-end gap-2">
+                <span className="text-xl sm:text-2xl font-black text-gray-900">₹{discountedPrice.toLocaleString('en-IN')}.00</span>
                 {dynamicDiscount > 0 && (
-                  <>
-                    <span className="text-sm font-semibold text-gray-400 line-through mb-1">MRP ₹{mrpPrice.toLocaleString('en-IN')}.00</span>
-                    <span className="text-sm font-semibold text-[#da2128] mb-1">({dynamicDiscount}% Off)</span>
-                  </>
+                  <div className="flex gap-2 items-center mb-0.5">
+                    <span className="text-xs sm:text-sm font-semibold text-gray-400 line-through">MRP ₹{mrpPrice.toLocaleString('en-IN')}.00</span>
+                    <span className="text-xs sm:text-sm font-semibold text-[#da2128]">({dynamicDiscount}% Off)</span>
+                  </div>
                 )}
               </div>
-              <p className="text-xs text-gray-400 mt-1">(Inclusive of all Taxes)</p>
+              <p className="text-[10px] sm:text-xs text-gray-400 mt-1">(Inclusive of all Taxes)</p>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={handleAddToCart}
-                disabled={!selectedVariant}
-                className="flex-1 bg-white border border-[#da2128] text-[#da2128] hover:bg-red-50 font-bold py-3 px-4 rounded-full transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                disabled={!selectedVariant || isAddingToCart || isBuyingNow}
+                className="w-full sm:flex-1 bg-white border border-[#da2128] text-[#da2128] hover:bg-red-50 font-bold py-3.5 px-4 rounded-full transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                Add To Cart
+                {isAddingToCart ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 text-[#da2128]" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Adding...
+                  </>
+                ) : 'Add To Cart'}
               </button>
               <button
                 onClick={handleBuyNow}
-                disabled={!selectedVariant}
-                className="flex-1 bg-[#da2128] hover:bg-red-700 text-white shadow-md shadow-red-200 font-bold py-3 px-4 rounded-full transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                disabled={!selectedVariant || isAddingToCart || isBuyingNow}
+                className="w-full sm:flex-1 bg-[#da2128] hover:bg-red-700 text-white shadow-md shadow-red-200 font-bold py-3.5 px-4 rounded-full transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                Buy Now
+                {isBuyingNow ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Processing...
+                  </>
+                ) : 'Buy Now'}
               </button>
             </div>
           </div>

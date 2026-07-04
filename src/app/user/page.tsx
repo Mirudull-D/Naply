@@ -103,7 +103,7 @@ export default function UserDashboardPage() {
                     <div key={order.id} className="bg-white border border-gray-100 rounded-[2rem] p-8 md:p-10 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] transition-all duration-300">
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 pb-8 border-b border-gray-50">
                         <div>
-                          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Order #{order.id}</p>
+                          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Order #{order.ordId || order.id}</p>
                           <p className="text-slate-600 font-medium">Placed on {new Date(order.createdAt).toLocaleDateString()}</p>
                         </div>
                         <div className="flex flex-col md:items-end gap-3">
