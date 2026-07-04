@@ -94,8 +94,8 @@ export default function ProductRow({ product }: { product: Product }) {
       {isExpanded && (
         <tr>
           <td colSpan={5} className="bg-gray-50/50 p-0 border-b border-gray-100">
-            <div className="px-14 py-4">
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="px-2 sm:px-14 py-4 overflow-x-auto">
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 min-w-[600px]">
                 <table className="min-w-full divide-y divide-gray-100">
                   <thead className="bg-gray-50">
                     <tr>

@@ -47,9 +47,10 @@ export default async function ProductsPage({
   }
 
   if (categoryFilter) {
-    if (['beds', 'bedspreads', 'pillows'].includes(categoryFilter.toLowerCase())) {
-      // For now, map these to all products to prevent the empty state until they are added to DB
-      filtered = filtered; 
+    if (categoryFilter.toLowerCase() === 'beds') {
+      filtered = filtered.filter(
+        (p) => p.category.toLowerCase() !== 'pillows' && p.category.toLowerCase() !== 'bedspreads'
+      );
     } else {
       filtered = filtered.filter(
         (p) => p.category.toLowerCase() === categoryFilter.toLowerCase()

@@ -14,6 +14,11 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: any[
   const [expiryDate, setExpiryDate] = useState('');
   const [usageLimit, setUsageLimit] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filteredCoupons = coupons.filter(c => 
+    c.code.toLowerCase().includes(search.toLowerCase())
+  );
 
   const generateCode = () => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -197,14 +202,29 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: any[
           </form>
         </div>
 
-        {/* Right Column: List (Spans 6 or 5) */}
         <div className="lg:col-span-6 xl:col-span-5 bg-white rounded-3xl border border-gray-100 p-6 md:p-8 shadow-sm flex flex-col max-h-[800px]">
-          <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center justify-between">
-            All Coupons ({coupons.length})
-          </h2>
+          <div className="flex flex-col gap-4 mb-6">
+            <h2 className="text-lg font-bold text-gray-900 flex items-center justify-between">
+              All Coupons ({filteredCoupons.length})
+            </h2>
+            <div className="relative w-full">
+              <input
+                type="text"
+                placeholder="Search coupons by code..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-red-500/20 outline-none transition"
+              />
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+            </div>
+          </div>
 
           <div className="flex-1 overflow-y-auto space-y-4 pr-2 custom-scrollbar">
-            {coupons.length > 0 ? coupons.map(coupon => {
+            {filteredCoupons.length > 0 ? filteredCoupons.map(coupon => {
               const expired = isExpired(coupon.expiry_date);
               
               return (
