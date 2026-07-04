@@ -83,6 +83,21 @@ export async function getUserOrdersAction(userId: string) {
     const { createClient } = await import('@/lib/supabase/server');
     const supabase = await createClient();
 
+    // Fetch all inquiries to determine global order numbers
+    const { data: allInquiries } = await supabase
+      .from('inquiries')
+      .select('id, created_at')
+      .order('created_at', { ascending: true });
+
+    const idToOrdIdMap = new Map<string, string>();
+    if (allInquiries) {
+      allInquiries.forEach((inq: any, idx: number) => {
+        const year = new Date(inq.created_at || new Date()).getFullYear();
+        const numStr = String(idx + 1).padStart(4, '0');
+        idToOrdIdMap.set(inq.id, `ORD-${year}-${numStr}`);
+      });
+    }
+
     const { data: inquiries, error } = await supabase
       .from('inquiries')
       .select(`
@@ -112,6 +127,7 @@ export async function getUserOrdersAction(userId: string) {
 
     return (inquiries || []).map((inq: any) => ({
       id: inq.id,
+      ordId: idToOrdIdMap.get(inq.id) || `ORD-${new Date(inq.created_at || new Date()).getFullYear()}-0000`,
       customerName: inq.customer_name,
       createdAt: inq.created_at,
       totalAmount: inq.total_amount,

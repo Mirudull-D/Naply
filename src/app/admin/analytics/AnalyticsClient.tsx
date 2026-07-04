@@ -13,6 +13,14 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
   const [isTopProductModalOpen, setIsTopProductModalOpen] = useState(false);
+  const [todaySearch, setTodaySearch] = useState('');
+  const [couponSearch, setCouponSearch] = useState('');
+  const [selectedMetric, setSelectedMetric] = useState<{
+    title: string;
+    value: string;
+    description: string;
+    icon: string;
+  } | null>(null);
 
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -241,6 +249,25 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     { id: 'INV-2026-BJCKA', mobile: '6382028277', total: 1700, discount: 200 },
   ];
 
+  const filteredTodayTransactions = useMemo(() => {
+    return todayTransactions.filter(tx => {
+      const name = (tx.customer_name || '').toLowerCase();
+      const phone = (tx.customer_phone || '').toLowerCase();
+      const ordId = (tx.ordId || '').toLowerCase();
+      const query = todaySearch.toLowerCase();
+      return name.includes(query) || phone.includes(query) || ordId.includes(query);
+    });
+  }, [todayTransactions, todaySearch]);
+
+  const filteredCoupons = useMemo(() => {
+    return mockCoupons.filter(c => {
+      const id = (c.id || '').toLowerCase();
+      const mobile = (c.mobile || '').toLowerCase();
+      const query = couponSearch.toLowerCase();
+      return id.includes(query) || mobile.includes(query) || String(c.total).includes(query) || String(c.discount).includes(query);
+    });
+  }, [couponSearch]);
+
   return (
     <div className="font-sans flex flex-col h-full w-full">
       <div className="w-full flex-1">
@@ -252,10 +279,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
             <p className="text-sm font-medium text-slate-500 mt-1">Real-time store & channel insights</p>
           </div>
           
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
             {activeTab === 'REVENUE' && (
               <>
-                <div className="flex items-center bg-white rounded-full border border-slate-200 p-1 shadow-sm text-xs font-bold text-slate-600">
+                <div className="flex flex-wrap items-center bg-white rounded-2xl md:rounded-full border border-slate-200 p-1 shadow-sm text-xs font-bold text-slate-600 gap-1 w-full md:w-auto">
                   <span className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-slate-400">Period:</span>
                   {['ALL TIME', 'TODAY', 'THIS WEEK', 'THIS MONTH', 'THIS YEAR', 'CUSTOM'].map(p => (
                     <button
@@ -273,7 +300,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                 </div>
 
                 {period === 'Custom' && (
-                  <div className="flex items-center bg-white rounded-full border border-slate-200 px-4 py-2 shadow-sm text-xs font-bold text-slate-700">
+                  <div className="flex flex-wrap items-center bg-white rounded-2xl md:rounded-full border border-slate-200 px-4 py-2 shadow-sm text-xs font-bold text-slate-700 gap-2 w-full md:w-auto">
                     <span className="text-[10px] uppercase tracking-wider text-slate-400 mr-2">FROM:</span>
                     <input type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)} className="outline-none bg-transparent" />
                     <span className="text-[10px] uppercase tracking-wider text-slate-400 mx-3">TO:</span>
@@ -286,7 +313,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-8 border-b border-slate-200 mb-8 px-1">
+        <div className="flex items-center gap-6 md:gap-8 border-b border-slate-200 mb-8 px-1 overflow-x-auto whitespace-nowrap scrollbar-none">
           {['REVENUE', "TODAY'S SALES", 'COUPONS'].map(t => (
             <button
               key={t}
@@ -310,109 +337,189 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
         {activeTab === 'REVENUE' && (
           <>
             {/* Stat Cards - Row 1 */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: 'Total Revenue',
+                  value: `₹${totalRevenue.toLocaleString('en-IN')}`,
+                  description: 'POS + manual combined',
+                  icon: '₹'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Revenue</span>
-                  <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs">₹</span>
+                  <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs shrink-0">₹</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">₹{totalRevenue.toLocaleString('en-IN')}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">POS + manual combined</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={`₹${totalRevenue.toLocaleString('en-IN')}`}>
+                    ₹{totalRevenue.toLocaleString('en-IN')}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">POS + manual combined</p>
                 </div>
               </div>
               
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: 'Completed Bills',
+                  value: String(completedBills),
+                  description: 'POS + manual bills',
+                  icon: '🏆'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Completed Bills</span>
-                  <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs">🏆</span>
+                  <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs shrink-0">🏆</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">{completedBills}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">POS + manual bills</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={String(completedBills)}>
+                    {completedBills}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">POS + manual bills</p>
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: 'Offline Bills',
+                  value: `₹${offlineBills.toLocaleString('en-IN')}`,
+                  description: 'Walk-in POS sales',
+                  icon: '₹'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Offline Bills</span>
-                  <span className="w-6 h-6 rounded-full bg-cyan-100 text-cyan-600 flex items-center justify-center text-xs">₹</span>
+                  <span className="w-6 h-6 rounded-full bg-cyan-100 text-cyan-600 flex items-center justify-center text-xs shrink-0">₹</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">₹{offlineBills.toLocaleString('en-IN')}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Walk-in POS sales</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={`₹${offlineBills.toLocaleString('en-IN')}`}>
+                    ₹{offlineBills.toLocaleString('en-IN')}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Walk-in POS sales</p>
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: 'Online Bills',
+                  value: `₹${onlineBills.toLocaleString('en-IN')}`,
+                  description: 'Online POS sales',
+                  icon: '₹'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-355 hover:shadow transition-all"
+              >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Online Bills</span>
-                  <span className="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs">₹</span>
+                  <span className="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs shrink-0">₹</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">₹{onlineBills.toLocaleString('en-IN')}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Online POS sales</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={`₹${onlineBills.toLocaleString('en-IN')}`}>
+                    ₹{onlineBills.toLocaleString('en-IN')}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Online POS sales</p>
                 </div>
               </div>
             </div>
 
             {/* Stat Cards - Row 2 */}
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: 'Total Offline Bills',
+                  value: String(offlineBillsCount),
+                  description: 'Walk-in POS orders',
+                  icon: '🛍️'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Offline Bills</span>
-                  <span className="w-6 h-6 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xs">🛍️</span>
+                  <span className="w-6 h-6 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xs shrink-0">🛍️</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">{offlineBillsCount}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Walk-in POS orders</p>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
-                <div className="flex justify-between items-start">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Online Bills</span>
-                  <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs">🌐</span>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">{onlineBillsCount}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Online channel orders</p>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
-                <div className="flex justify-between items-start">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Items Sold</span>
-                  <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs">📦</span>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">{totalItemsSold}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">From completed bills</p>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
-                <div className="flex justify-between items-start">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Avg Order Value</span>
-                  <span className="w-6 h-6 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xs">⚡</span>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">₹{avgOrderValue.toLocaleString('en-IN')}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Per completed order</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={String(offlineBillsCount)}>
+                    {offlineBillsCount}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Walk-in POS orders</p>
                 </div>
               </div>
 
               <div 
-                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-red-200 transition-colors"
+                onClick={() => setSelectedMetric({
+                  title: 'Total Online Bills',
+                  value: String(onlineBillsCount),
+                  description: 'Online channel orders',
+                  icon: '🌐'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
+                <div className="flex justify-between items-start">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Online Bills</span>
+                  <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs shrink-0">🌐</span>
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={String(onlineBillsCount)}>
+                    {onlineBillsCount}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Online channel orders</p>
+                </div>
+              </div>
+
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: 'Total Items Sold',
+                  value: String(totalItemsSold),
+                  description: 'From completed bills',
+                  icon: '📦'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
+                <div className="flex justify-between items-start">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Items Sold</span>
+                  <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs shrink-0">📦</span>
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={String(totalItemsSold)}>
+                    {totalItemsSold}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">From completed bills</p>
+                </div>
+              </div>
+
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: 'Avg Order Value',
+                  value: `₹${avgOrderValue.toLocaleString('en-IN')}`,
+                  description: 'Per completed order',
+                  icon: '⚡'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
+                <div className="flex justify-between items-start">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Avg Order Value</span>
+                  <span className="w-6 h-6 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xs shrink-0">⚡</span>
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={`₹${avgOrderValue.toLocaleString('en-IN')}`}>
+                    ₹{avgOrderValue.toLocaleString('en-IN')}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Per completed order</p>
+                </div>
+              </div>
+
+              <div 
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-red-200 hover:shadow transition-all"
                 onClick={() => setIsTopProductModalOpen(true)}
               >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Top Product</span>
-                  <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-xs">⭐</span>
+                  <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-xs shrink-0">⭐</span>
                 </div>
-                <div>
-                  <h3 className="text-xl font-black text-slate-900 truncate">{topProduct}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Most sold item</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={topProduct}>{topProduct}</h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Most sold item</p>
                 </div>
               </div>
             </div>
@@ -511,7 +618,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                         <span className="text-sm font-black text-slate-900">{offlineBillsCount}</span>
                       </div>
                       <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                        <div className="bg-[#dc2626] h-2.5 rounded-full" style={{ width: `${Math.max(5, (offlineBillsCount / Math.max(1, offlineBillsCount + onlineBillsCount)) * 100)}%` }}></div>
+                        <div 
+                          className="bg-[#dc2626] h-2.5 rounded-full transition-all duration-500" 
+                          style={{ width: `${offlineBillsCount + onlineBillsCount > 0 ? (offlineBillsCount / (offlineBillsCount + onlineBillsCount)) * 100 : 0}%` }}
+                        ></div>
                       </div>
                     </div>
 
@@ -521,7 +631,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                         <span className="text-sm font-black text-slate-900">{onlineBillsCount}</span>
                       </div>
                       <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                        <div className="bg-[#e5e5e5] h-2.5 rounded-full" style={{ width: `${Math.max(5, (onlineBillsCount / Math.max(1, offlineBillsCount + onlineBillsCount)) * 100)}%` }}></div>
+                        <div 
+                          className="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" 
+                          style={{ width: `${offlineBillsCount + onlineBillsCount > 0 ? (onlineBillsCount / (offlineBillsCount + onlineBillsCount)) * 100 : 0}%` }}
+                        ></div>
                       </div>
                     </div>
                   </div>
@@ -562,69 +675,115 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
         {/* TODAY'S SALES TAB */}
         {activeTab === "TODAY'S SALES" && (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: "Today's Revenue",
+                  value: `₹${todayRevenue.toLocaleString('en-IN')}`,
+                  description: 'Completed today',
+                  icon: '₹'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Today's Revenue</span>
-                  <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs">₹</span>
+                  <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs shrink-0">₹</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">₹{todayRevenue.toLocaleString('en-IN')}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Completed today</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={`₹${todayRevenue.toLocaleString('en-IN')}`}>
+                    ₹{todayRevenue.toLocaleString('en-IN')}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Completed today</p>
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: "Today's Bills",
+                  value: String(todayBills),
+                  description: 'Completed today',
+                  icon: '🏆'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Today's Bills</span>
-                  <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs">🏆</span>
+                  <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs shrink-0">🏆</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">{todayBills}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Completed today</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={String(todayBills)}>
+                    {todayBills}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Completed today</p>
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: "Today's Items Sold",
+                  value: `${todayItemsSold} pcs`,
+                  description: 'Quantity sold today',
+                  icon: '📦'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Today's Items Sold</span>
-                  <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs">📦</span>
+                  <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs shrink-0">📦</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">{todayItemsSold} <span className="text-sm">pcs</span></h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Quantity sold today</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={`${todayItemsSold} pcs`}>
+                    {todayItemsSold} <span className="text-xs sm:text-sm">pcs</span>
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Quantity sold today</p>
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px]">
+              <div 
+                onClick={() => setSelectedMetric({
+                  title: "Today's Avg Order Value",
+                  value: `₹${todayAvgOrder.toLocaleString('en-IN')}`,
+                  description: 'Per invoice today',
+                  icon: '⚡'
+                })}
+                className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between h-[120px] cursor-pointer hover:border-slate-350 hover:shadow transition-all"
+              >
                 <div className="flex justify-between items-start">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Today's Avg Order Value</span>
-                  <span className="w-6 h-6 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xs">⚡</span>
+                  <span className="w-6 h-6 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xs shrink-0">⚡</span>
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900">₹{todayAvgOrder.toLocaleString('en-IN')}</h3>
-                  <p className="text-[10px] text-slate-400 mt-1">Per invoice today</p>
+                <div className="min-w-0">
+                  <h3 className="text-base xs:text-lg sm:text-xl md:text-2xl font-black text-slate-900 truncate" title={`₹${todayAvgOrder.toLocaleString('en-IN')}`}>
+                    ₹{todayAvgOrder.toLocaleString('en-IN')}
+                  </h3>
+                  <p className="text-[10px] text-slate-400 mt-1 truncate">Per invoice today</p>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-100 shadow-sm min-h-[400px]">
-                <div className="flex justify-between items-center mb-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                   <h2 className="text-sm font-bold text-slate-700">Today's Transactions</h2>
-                  <div className="relative">
-                    <input type="text" placeholder="Search contact/invoice..." className="pl-8 pr-4 py-1.5 border border-slate-200 rounded-lg text-xs w-64 outline-none focus:border-slate-400" />
+                  <div className="relative w-full sm:w-64">
+                    <input 
+                      type="text" 
+                      placeholder="Search contact/invoice..." 
+                      value={todaySearch}
+                      onChange={e => setTodaySearch(e.target.value)}
+                      className="pl-8 pr-4 py-1.5 border border-slate-200 rounded-lg text-xs w-full outline-none focus:border-slate-400" 
+                    />
                     <svg className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                   </div>
                 </div>
                 <div className="overflow-x-auto h-[300px] overflow-y-auto pr-2 mt-4">
-                  {todayTransactions.length > 0 ? (
+                  {filteredTodayTransactions.length > 0 ? (
                     <div className="space-y-3">
-                      {todayTransactions.map((tx, idx) => (
+                      {filteredTodayTransactions.map((tx, idx) => (
                          <div key={idx} className="flex justify-between items-center p-4 bg-slate-50 border border-slate-100 rounded-xl hover:border-slate-200 transition-colors">
                             <div>
                               <p className="text-sm font-bold text-slate-800">{tx.customer_name || 'Unknown'}</p>
-                              <p className="text-xs text-slate-500 mt-1 font-medium">{new Date(tx.created_at).toLocaleTimeString('en-IN', {hour: '2-digit', minute:'2-digit'})} • <span className="text-emerald-600">Completed</span></p>
+                              <p className="text-xs text-slate-500 mt-1 font-medium">{new Date(tx.created_at).toLocaleTimeString('en-IN', {hour: '2-digit', minute:'2-digit'})} • <span className="text-emerald-600 font-bold">Completed</span></p>
                             </div>
                             <span className="text-base font-black text-slate-900">₹{(tx.total_amount || 0).toLocaleString('en-IN')}</span>
                          </div>
@@ -632,7 +791,9 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                     </div>
                   ) : (
                     <div className="flex items-center justify-center h-full">
-                      <p className="text-sm font-medium text-slate-600">No orders placed today.</p>
+                      <p className="text-sm font-medium text-slate-600">
+                        {todaySearch ? 'No matching transactions found.' : 'No orders placed today.'}
+                      </p>
                     </div>
                   )}
                 </div>
@@ -649,7 +810,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                           <span className="text-sm font-black text-slate-900">{todayOfflineBillsCount}</span>
                         </div>
                         <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                          <div className="bg-[#dc2626] h-2.5 rounded-full" style={{ width: `${Math.max(5, (todayOfflineBillsCount / Math.max(1, todayOfflineBillsCount + todayOnlineBillsCount)) * 100)}%` }}></div>
+                          <div 
+                            className="bg-[#dc2626] h-2.5 rounded-full transition-all duration-500" 
+                            style={{ width: `${todayOfflineBillsCount + todayOnlineBillsCount > 0 ? (todayOfflineBillsCount / (todayOfflineBillsCount + todayOnlineBillsCount)) * 100 : 0}%` }}
+                          ></div>
                         </div>
                       </div>
                       <div>
@@ -658,7 +822,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                           <span className="text-sm font-black text-slate-900">{todayOnlineBillsCount}</span>
                         </div>
                         <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                          <div className="bg-[#e5e5e5] h-2.5 rounded-full" style={{ width: `${Math.max(5, (todayOnlineBillsCount / Math.max(1, todayOfflineBillsCount + todayOnlineBillsCount)) * 100)}%` }}></div>
+                          <div 
+                            className="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" 
+                            style={{ width: `${todayOfflineBillsCount + todayOnlineBillsCount > 0 ? (todayOnlineBillsCount / (todayOfflineBillsCount + todayOnlineBillsCount)) * 100 : 0}%` }}
+                          ></div>
                         </div>
                       </div>
                     </div>
@@ -736,16 +903,22 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
 
             {/* Promo Campaign Performance (Right Column) */}
             <div className="lg:col-span-3 bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
-              <div className="flex justify-between items-center mb-6">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                 <h2 className="text-sm font-bold text-slate-700">Promo Campaign Performance</h2>
-                <div className="relative">
-                  <input type="text" placeholder="Search code/mobile/amount..." className="pl-8 pr-4 py-1.5 border border-slate-200 rounded-lg text-xs w-64 outline-none focus:border-slate-400" />
+                <div className="relative w-full sm:w-64">
+                  <input 
+                    type="text" 
+                    placeholder="Search code/mobile/amount..." 
+                    value={couponSearch}
+                    onChange={e => setCouponSearch(e.target.value)}
+                    className="pl-8 pr-4 py-1.5 border border-slate-200 rounded-lg text-xs w-full outline-none focus:border-slate-400" 
+                  />
                   <svg className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                 </div>
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-left text-xs min-w-[500px]">
                   <thead className="bg-[#FAF9F6] text-[10px] font-black text-slate-500 uppercase tracking-widest border-y border-slate-100">
                     <tr>
                       <th className="py-3 px-4">Transaction ID</th>
@@ -755,14 +928,22 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 font-bold text-slate-700">
-                      {mockCoupons.map((c, i) => (
-                        <tr key={i} className="hover:bg-slate-50 transition-colors">
-                          <td className="py-4 px-4">{c.id}</td>
-                          <td className="py-4 px-4">{c.mobile}</td>
-                          <td className="py-4 px-4 text-right">₹{c.total.toLocaleString('en-IN')}</td>
-                          <td className="py-4 px-4 text-right text-[#dc2626]">-₹{c.discount}</td>
+                      {filteredCoupons.length > 0 ? (
+                        filteredCoupons.map((c, i) => (
+                          <tr key={i} className="hover:bg-slate-50 transition-colors">
+                            <td className="py-4 px-4">{c.id}</td>
+                            <td className="py-4 px-4">{c.mobile}</td>
+                            <td className="py-4 px-4 text-right">₹{c.total.toLocaleString('en-IN')}</td>
+                            <td className="py-4 px-4 text-right text-[#dc2626]">-₹{c.discount}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={4} className="py-8 text-center text-slate-500 font-medium">
+                            No matching coupons found.
+                          </td>
                         </tr>
-                      ))}
+                      )}
                   </tbody>
                 </table>
               </div>
@@ -798,6 +979,39 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
               )) : (
                 <p className="text-sm text-slate-500 text-center py-4">No products sold in this period.</p>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Metric Detail Modal */}
+      {selectedMetric && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl relative border border-slate-100">
+            <button 
+              onClick={() => setSelectedMetric(null)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-900 transition-colors"
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            <div className="flex flex-col items-center text-center mt-2">
+              <div className="w-12 h-12 rounded-full bg-red-100 text-[#dc2626] flex items-center justify-center text-xl font-bold mb-4">
+                {selectedMetric.icon}
+              </div>
+              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">{selectedMetric.title}</h3>
+              <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 select-all break-all px-2">
+                {selectedMetric.value}
+              </p>
+              <p className="text-xs font-medium text-slate-500 mt-3 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-100">
+                {selectedMetric.description}
+              </p>
+            </div>
+            <div className="mt-6 flex justify-center">
+              <button
+                onClick={() => setSelectedMetric(null)}
+                className="w-full bg-[#dc2626] hover:bg-red-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider transition-colors shadow-sm"
+              >
+                Close Details
+              </button>
             </div>
           </div>
         </div>

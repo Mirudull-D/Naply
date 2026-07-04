@@ -161,7 +161,7 @@ export default function AdminSidebar({
         className={`h-16 flex items-center ${isCollapsed ? "justify-center px-0" : "justify-between px-6"} border-b border-gray-200 shrink-0`}
       >
         {!isCollapsed && (
-          <Link href="/admin" className="flex items-center gap-2">
+          <Link href="/admin/whatsapp" className="flex items-center gap-2">
             <span className="font-playfair text-2xl font-black text-primary-dark">
               Palani
             </span>
