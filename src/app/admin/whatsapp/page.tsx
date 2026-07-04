@@ -27,6 +27,10 @@ interface WhatsAppRequest {
   items: OrderItem[];
 }
 
+const calculateTotal = (items: OrderItem[]) => {
+  return items.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
+};
+
 export default function WhatsAppCenterPage() {
   const [requests, setRequests] = useState<WhatsAppRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +39,7 @@ export default function WhatsAppCenterPage() {
   const [timeFilter, setTimeFilter] = useState<'All' | 'Today' | 'Week' | 'Month' | 'Custom'>('All');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'status-pending' | 'total-highest' | 'total-lowest'>('newest');
 
   const fetchInquiries = async () => {
     setLoading(true);
@@ -107,11 +112,30 @@ export default function WhatsAppCenterPage() {
       if (!startDate && !endDate) return true;
       let start = startDate ? new Date(startDate) : new Date(0);
       let end = endDate ? new Date(endDate) : new Date();
-      end.setHours(23, 59, 59, 999);
       return reqDate >= start && reqDate <= end;
     }
     
     return true;
+  });
+
+  const sortedRequests = [...filteredRequests].sort((a, b) => {
+    if (sortBy === 'newest') {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    }
+    if (sortBy === 'oldest') {
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    }
+    if (sortBy === 'status-pending') {
+      const statusOrder = { 'Pending': 0, 'Contacted': 1, 'Completed': 2 };
+      return statusOrder[a.status] - statusOrder[b.status];
+    }
+    if (sortBy === 'total-highest') {
+      return calculateTotal(b.items) - calculateTotal(a.items);
+    }
+    if (sortBy === 'total-lowest') {
+      return calculateTotal(a.items) - calculateTotal(b.items);
+    }
+    return 0;
   });
 
   const stats = {
@@ -128,10 +152,6 @@ export default function WhatsAppCenterPage() {
       case 'Completed': return 'bg-emerald-50 text-emerald-600 border-emerald-200';
       default: return 'bg-gray-50 text-gray-600 border-gray-200';
     }
-  };
-
-  const calculateTotal = (items: OrderItem[]) => {
-    return items.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
   };
 
   const generateWhatsAppMessage = (req: WhatsAppRequest) => {
@@ -170,15 +190,15 @@ export default function WhatsAppCenterPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <h2 className="text-2xl font-black text-gray-900 tracking-tight">WhatsApp Center</h2>
-          <span className="px-2.5 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full">
+          <span className="px-2.5 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full shrink-0">
             {stats.pending} pending
           </span>
         </div>
-        <div className="flex flex-col sm:flex-row items-center gap-4 text-sm font-medium">
-          <div className="flex flex-col sm:flex-row items-center gap-1">
+        <div className="flex flex-wrap items-center gap-3 text-sm font-medium w-full lg:w-auto">
+          <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
             <button onClick={() => setTimeFilter('All')} className={`px-3 py-1.5 rounded-lg transition-colors ${timeFilter === 'All' ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>All</button>
             <button onClick={() => setTimeFilter('Today')} className={`px-3 py-1.5 rounded-lg transition-colors ${timeFilter === 'Today' ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>Today</button>
             <button onClick={() => setTimeFilter('Week')} className={`px-3 py-1.5 rounded-lg transition-colors ${timeFilter === 'Week' ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>Week</button>
@@ -186,14 +206,14 @@ export default function WhatsAppCenterPage() {
             <button onClick={() => setTimeFilter('Custom')} className={`px-3 py-1.5 rounded-lg transition-colors ${timeFilter === 'Custom' ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>Custom</button>
             
             {timeFilter === 'Custom' && (
-              <div className="flex items-center gap-2 ml-2">
+              <div className="flex flex-wrap items-center gap-2 mt-2 sm:mt-0 sm:ml-2">
                 <input 
                   type="date" 
                   value={startDate} 
                   onChange={(e) => setStartDate(e.target.value)} 
                   className="px-2 py-1 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-gray-900" 
                 />
-                <span className="text-gray-500">to</span>
+                <span className="text-gray-500 text-xs">to</span>
                 <input 
                   type="date" 
                   value={endDate} 
@@ -204,7 +224,7 @@ export default function WhatsAppCenterPage() {
             )}
           </div>
           
-          <button onClick={fetchInquiries} className="flex items-center gap-2 px-3 py-1.5 border border-gray-200 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors">
+          <button onClick={fetchInquiries} className="flex items-center gap-2 px-3 py-1.5 border border-gray-200 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors ml-auto sm:ml-0">
             <svg className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
             Refresh
           </button>
@@ -233,29 +253,42 @@ export default function WhatsAppCenterPage() {
 
       {/* Requests List */}
       <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+        <div className="px-6 py-4 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gray-50/50">
           <div className="flex items-center gap-2">
             <svg className="w-5 h-5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
             <h3 className="font-bold text-gray-900">Customer Requests</h3>
             <span className="text-xs font-medium text-gray-400 ml-2">₹0 revenue — status updates only</span>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
+            <div className="relative flex-1 md:flex-none">
               <input 
                 type="text"
                 placeholder="Search requests..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-4 py-1.5 border border-gray-200 bg-white rounded-lg text-sm w-48 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                className="pl-9 pr-4 py-1.5 border border-gray-200 bg-white rounded-lg text-sm w-full md:w-48 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
               />
               <svg className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
             </div>
-            <span className="text-sm font-medium text-gray-500">{filteredRequests.length} requests</span>
+            
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="px-3 py-1.5 border border-gray-200 bg-white rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-medium text-gray-600 outline-none"
+            >
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="status-pending">Pending First</option>
+              <option value="total-highest">Total: High to Low</option>
+              <option value="total-lowest">Total: Low to High</option>
+            </select>
+
+            <span className="text-sm font-medium text-gray-500 hidden sm:inline">{sortedRequests.length} requests</span>
           </div>
         </div>
         
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
+          <table className="w-full text-left text-sm whitespace-nowrap min-w-[900px]">
             <thead className="bg-white border-b border-gray-100 text-xs font-black text-gray-400 uppercase tracking-widest">
               <tr>
                 <th className="px-6 py-4">ORD ID</th>
@@ -270,7 +303,7 @@ export default function WhatsAppCenterPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredRequests.map((req) => {
+              {sortedRequests.map((req) => {
                 const isExpanded = expandedId === req.id;
                 const totalAmount = calculateTotal(req.items);
                 
@@ -328,8 +361,8 @@ export default function WhatsAppCenterPage() {
                             </div>
                             
                             {/* Products Table */}
-                            <div className="bg-white border border-gray-100 rounded-xl overflow-hidden mb-6">
-                              <table className="w-full text-sm">
+                            <div className="bg-white border border-gray-100 rounded-xl overflow-x-auto mb-6">
+                              <table className="w-full text-sm min-w-[600px]">
                                 <thead className="bg-[#f8f9fa] text-xs font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">
                                   <tr>
                                     <th className="px-4 py-3 text-left">Product</th>
@@ -389,7 +422,7 @@ export default function WhatsAppCenterPage() {
                 );
               })}
               
-              {filteredRequests.length === 0 && (
+              {sortedRequests.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-6 py-12 text-center text-gray-500">
                     No requests found matching your filters.
