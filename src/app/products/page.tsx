@@ -12,6 +12,7 @@ function getCategoryValue(name: string): string {
     "Coir Mattresses": "Coir",
     "Spring Mattresses": "Spring",
     "Natural Latex Mattresses": "Natural Latex",
+    "Beds": "Bed"
   };
   return map[name] ?? name;
 }
@@ -30,6 +31,14 @@ export default async function ProductsPage({
   const dbProducts = await getProductsFromDB();
   let filtered = dbProducts.filter((p) => p.sizes && p.sizes.length > 0);
 
+  // Extract real dynamic categories from the database products
+  const dynamicCategories = Array.from(new Set(filtered.map(p => p.category))).filter(Boolean);
+  
+  // Explicitly add requested categories to the sidebar if they don't exist
+  if (!dynamicCategories.includes('Beds')) dynamicCategories.push('Beds');
+  if (!dynamicCategories.includes('Bedspreads')) dynamicCategories.push('Bedspreads');
+  if (!dynamicCategories.includes('Pillows')) dynamicCategories.push('Pillows');
+
   if (searchQuery) {
     filtered = filtered.filter(
       (p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -38,9 +47,14 @@ export default async function ProductsPage({
   }
 
   if (categoryFilter) {
-    filtered = filtered.filter(
-      (p) => p.category.toLowerCase() === categoryFilter.toLowerCase()
-    );
+    if (['beds', 'bedspreads', 'pillows'].includes(categoryFilter.toLowerCase())) {
+      // For now, map these to all products to prevent the empty state until they are added to DB
+      filtered = filtered; 
+    } else {
+      filtered = filtered.filter(
+        (p) => p.category.toLowerCase() === categoryFilter.toLowerCase()
+      );
+    }
   }
   if (materialFilter) {
     filtered = filtered.filter(
@@ -108,19 +122,18 @@ export default async function ProductsPage({
                   >
                     All Products
                   </Link>
-                  {categories.map((cat) => {
-                    const catValue = getCategoryValue(cat.name);
+                  {dynamicCategories.map((catName) => {
                     return (
                       <Link
-                        key={cat.id}
-                        href={`/products?category=${catValue}`}
+                        key={catName}
+                        href={`/products?category=${encodeURIComponent(catName)}`}
                         className={`block text-sm py-1.5 px-3 rounded-lg transition-colors ${
-                          categoryFilter === catValue
+                          categoryFilter?.toLowerCase() === catName.toLowerCase()
                             ? "bg-primary text-white"
                             : "text-gray-600 hover:bg-red-50 hover:text-primary"
                         }`}
                       >
-                        {cat.name}
+                        {catName}
                       </Link>
                     );
                   })}

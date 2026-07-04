@@ -367,16 +367,9 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
               <button
                 onClick={handleBuyNow}
                 disabled={!selectedVariant}
-                className="flex-[1.5] bg-[#da2128] hover:bg-red-700 text-white shadow-md shadow-red-200 font-bold py-3 px-4 rounded-full transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="flex-1 bg-[#da2128] hover:bg-red-700 text-white shadow-md shadow-red-200 font-bold py-3 px-4 rounded-full transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 Buy Now
-              </button>
-              <button 
-                onClick={handleBuyNow}
-                disabled={!selectedVariant}
-                className="w-12 h-12 bg-[#da2128] hover:bg-red-700 text-white shadow-md rounded-full flex items-center justify-center flex-shrink-0 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
               </button>
             </div>
           </div>

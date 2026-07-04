@@ -148,12 +148,12 @@ export default function CartPage() {
     setIsPlacingOrder(true);
 
     const phoneNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '917904199050';
-    let message = `*New Order Inquiry* 🛏️\n\n`;
-    message += `*Customer Details:*\n`;
-    message += `• Name: ${name}\n`;
-    message += `• Phone: ${phone}\n`;
-    message += `• Delivery Address: ${address}\n\n`;
-    message += `*Items:*\n\n`;
+    let message = `🛍️ *New Order Inquiry* 🛏️\n\n`;
+    message += `👤 *Customer Details:*\n`;
+    message += `• 📛 Name: ${name}\n`;
+    message += `• 📱 Phone: ${phone}\n`;
+    message += `• 📍 Delivery Address: ${address}\n\n`;
+    message += `🛒 *Items:*\n\n`;
 
     const orderItems = items.map((item, index) => {
       const parts = item.selectedSize.dimensions.split(' x ');
@@ -161,14 +161,14 @@ export default function CartPage() {
       const height = parts[1] || '';
       const firmness = item.product.specifications?.Firmness || item.product.specifications?.['Comfort Level'];
 
-      message += `*${index + 1}. ${item.product.name}*\n`;
-      message += `• Category: ${item.product.category}\n`;
-      message += `• Size: ${item.selectedSize.label}\n`;
-      message += `• Dimensions: ${dims}\n`;
-      if (height) message += `• Height: ${height} inch\n`;
-      if (firmness) message += `• Firmness: ${firmness}\n`;
-      message += `• Quantity: ${item.quantity}\n`;
-      message += `• *Subtotal:* ₹${(item.selectedSize.price * item.quantity).toLocaleString('en-IN')}\n\n`;
+      message += `📦 *${index + 1}. ${item.product.name}*\n`;
+      message += `• 🏷️ Category: ${item.product.category}\n`;
+      message += `• 📏 Size: ${item.selectedSize.label}\n`;
+      message += `• 📐 Dimensions: ${dims}\n`;
+      if (height) message += `• ↕️ Height: ${height} inch\n`;
+      if (firmness) message += `• ☁️ Firmness: ${firmness}\n`;
+      message += `• 🔢 Quantity: ${item.quantity}\n`;
+      message += `• 💵 *Subtotal:* ₹${(item.selectedSize.price * item.quantity).toLocaleString('en-IN')}\n\n`;
 
       return {
         productId: item.selectedSize.id,
@@ -181,9 +181,9 @@ export default function CartPage() {
     });
 
     if (appliedCoupon) {
-      message += `*Coupon Applied:* ${appliedCoupon.code} (-₹${appliedCoupon.discountAmount.toLocaleString('en-IN')})\n`;
+      message += `🎟️ *Coupon Applied:* ${appliedCoupon.code} (-₹${appliedCoupon.discountAmount.toLocaleString('en-IN')})\n`;
     }
-    message += `*Total Amount:* ₹${finalTotalPrice.toLocaleString('en-IN')}\n\nPlease let me know the delivery details and next steps!`;
+    message += `💰 *Total Amount:* ₹${finalTotalPrice.toLocaleString('en-IN')}\n\n🚚 Please let me know the delivery details and next steps! ✨`;
 
     const orderData = {
       customerName: name,
@@ -429,6 +429,13 @@ export default function CartPage() {
               </p>
             </div>
           </div>
+      </div>
+      
+      {/* Admin Footer / Copyright */}
+      <div className="mt-16 pt-6 border-t border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest shrink-0 w-full max-w-7xl mx-auto px-4 md:px-0">
+        <span>© {new Date().getFullYear()} ALL RIGHTS RESERVED. PALANI BED HOUSE.</span>
+        <span>POWERED BY <span className="text-red-600">CENEXA SYSTEMS</span> ©{new Date().getFullYear()}</span>
+        <span className="text-red-600 italic tracking-normal text-xs font-serif">• PREMIUM SLEEP EXPERIENCES.</span>
       </div>
     </div>
   );
