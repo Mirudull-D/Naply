@@ -357,7 +357,13 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
           <div className="pt-4 border-t border-gray-100">
             <div className="mb-4">
               <div className="flex flex-wrap items-end gap-2">
-                <span className="text-xl sm:text-2xl font-black text-gray-900">₹{discountedPrice.toLocaleString('en-IN')}.00</span>
+                <span className="text-xl sm:text-2xl font-black text-gray-900">
+                  {bedSize === 'Custom Size' ? (
+                    "Custom Price Will be Discussed By Admin"
+                  ) : (
+                    `₹${discountedPrice.toLocaleString('en-IN')}.00`
+                  )}
+                </span>
                 {dynamicDiscount > 0 && (
                   <div className="flex gap-2 items-center mb-0.5">
                     <span className="text-xs sm:text-sm font-semibold text-gray-400 line-through">MRP ₹{mrpPrice.toLocaleString('en-IN')}.00</span>

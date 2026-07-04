@@ -224,12 +224,23 @@ export async function getOrdersFromDB() {
 }
 
 export async function addOrderToDB(order: any) {
+  const customItems = order.items.filter((item: any) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId));
+  const catalogItems = order.items.filter((item: any) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId));
+
+  let finalNotes = order.notes || order.customerAddress || "";
+  if (customItems.length > 0) {
+    const customItemsText = customItems
+      .map((item: any) => `${item.name || 'Custom Product'} (Qty: ${item.quantity}) [Custom Size: ${item.dimensions || 'As requested'}]`)
+      .join(", ");
+    finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
+  }
+
   const { data: newOrder, error: orderError } = await supabaseAdmin
     .from('orders')
     .insert({
       customer_name: order.customerName,
       customer_phone: order.customerPhone,
-      notes: order.notes || order.customerAddress,
+      notes: finalNotes,
       coupon_id: order.couponId,
       discount_amount: order.discountAmount,
       total_amount: order.totalAmount,
@@ -241,26 +252,39 @@ export async function addOrderToDB(order: any) {
 
   if (orderError) throw new Error(orderError.message);
 
-  const itemsToInsert = order.items.map((item: any) => ({
-    order_id: newOrder.id,
-    variant_id: item.productId,
-    quantity: item.quantity,
-    unit_price: item.price
-  }));
+  if (catalogItems.length > 0) {
+    const itemsToInsert = catalogItems.map((item: any) => ({
+      order_id: newOrder.id,
+      variant_id: item.productId,
+      quantity: item.quantity,
+      unit_price: item.price
+    }));
 
-  const { error: itemsError } = await supabaseAdmin.from('order_items').insert(itemsToInsert);
-  if (itemsError) throw new Error(itemsError.message);
+    const { error: itemsError } = await supabaseAdmin.from('order_items').insert(itemsToInsert);
+    if (itemsError) throw new Error(itemsError.message);
+  }
 
   return newOrder;
 }
 
 export async function addInquiryToDB(order: any) {
+  const customItems = order.items.filter((item: any) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId));
+  const catalogItems = order.items.filter((item: any) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId));
+
+  let finalNotes = order.notes || order.customerAddress || "";
+  if (customItems.length > 0) {
+    const customItemsText = customItems
+      .map((item: any) => `${item.name || 'Custom Product'} (Qty: ${item.quantity}) [Custom Size: ${item.dimensions || 'As requested'}]`)
+      .join(", ");
+    finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
+  }
+
   const { data: inquiry, error: inquiryError } = await supabaseAdmin
     .from('inquiries')
     .insert({
       customer_name: order.customerName,
       customer_phone: order.customerPhone,
-      notes: order.notes || order.customerAddress,
+      notes: finalNotes,
       coupon_id: order.couponId,
       discount_amount: order.discountAmount,
       total_amount: order.totalAmount,
@@ -272,15 +296,17 @@ export async function addInquiryToDB(order: any) {
 
   if (inquiryError) throw new Error(inquiryError.message);
 
-  const itemsToInsert = order.items.map((item: any) => ({
-    inquiry_id: inquiry.id,
-    variant_id: item.productId,
-    quantity: item.quantity,
-    unit_price: item.price
-  }));
+  if (catalogItems.length > 0) {
+    const itemsToInsert = catalogItems.map((item: any) => ({
+      inquiry_id: inquiry.id,
+      variant_id: item.productId,
+      quantity: item.quantity,
+      unit_price: item.price
+    }));
 
-  const { error: itemsError } = await supabaseAdmin.from('inquiry_items').insert(itemsToInsert);
-  if (itemsError) throw new Error(itemsError.message);
+    const { error: itemsError } = await supabaseAdmin.from('inquiry_items').insert(itemsToInsert);
+    if (itemsError) throw new Error(itemsError.message);
+  }
 
   return inquiry;
 }

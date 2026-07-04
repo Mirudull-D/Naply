@@ -13,6 +13,8 @@ export default function CartPage() {
     useCart();
   const { user, profile } = useUserStore();
 
+  const hasCustomItems = items.some((item) => item.selectedSize.label === "Custom Size");
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -206,7 +208,9 @@ export default function CartPage() {
       sparkle: String.fromCodePoint(0x2728), // sparkle
     };
 
-    let message = `${e.star} *New Order Inquiry* ${e.bell}\n\n`;
+    let message = hasCustomItems
+      ? `${e.star} *New Custom Order Inquiry* ${e.bell}\n\n`
+      : `${e.star} *New Order Inquiry* ${e.bell}\n\n`;
     message += `${e.person} *Customer Details:*\n`;
     message += `\u2022 ${e.phone} Name: ${name}\n`;
     message += `\u2022 ${e.mobile} Phone: ${phone}\n`;
@@ -228,7 +232,12 @@ export default function CartPage() {
       if (height) message += `\u2022 Height: ${height} inch\n`;
       if (firmness) message += `\u2022 Firmness: ${firmness}\n`;
       message += `\u2022 Qty: ${item.quantity}\n`;
-      message += `\u2022 ${e.dollar} *Subtotal:* \u20B9${(item.selectedSize.price * item.quantity).toLocaleString("en-IN")}\n\n`;
+      
+      if (item.selectedSize.label === "Custom Size") {
+        message += `\u2022 ${e.dollar} *Subtotal:* Custom (Rate will be discussed by Admin)\n\n`;
+      } else {
+        message += `\u2022 ${e.dollar} *Subtotal:* \u20B9${(item.selectedSize.price * item.quantity).toLocaleString("en-IN")}\n\n`;
+      }
 
       return {
         productId: item.selectedSize.id,
@@ -243,7 +252,21 @@ export default function CartPage() {
     if (appliedCoupon) {
       message += `${e.ticket} *Coupon Applied:* ${appliedCoupon.code} (-\u20B9${appliedCoupon.discountAmount.toLocaleString("en-IN")})\n`;
     }
-    message += `${e.money} *Total Amount:* \u20B9${finalTotalPrice.toLocaleString("en-IN")}\n\n${e.truck} Please let me know the delivery details and next steps! ${e.sparkle}`;
+    
+    if (hasCustomItems) {
+      const catalogTotal = items
+        .filter((item) => item.selectedSize.label !== "Custom Size")
+        .reduce((sum, item) => sum + item.selectedSize.price * item.quantity, 0);
+      const finalCatalogTotal = catalogTotal - (appliedCoupon ? appliedCoupon.discountAmount : 0);
+      if (finalCatalogTotal > 0) {
+        message += `${e.money} *Total Amount:* \u20B9${finalCatalogTotal.toLocaleString("en-IN")} + Custom (Rate will be discussed by Admin)\n\n`;
+      } else {
+        message += `${e.money} *Total Amount:* Custom (Rate will be discussed by Admin)\n\n`;
+      }
+      message += `${e.truck} Please let me know the pricing and next steps for my custom order! ${e.sparkle}`;
+    } else {
+      message += `${e.money} *Total Amount:* \u20B9${finalTotalPrice.toLocaleString("en-IN")}\n\n${e.truck} Please let me know the delivery details and next steps! ${e.sparkle}`;
+    }
 
     const orderData = {
       customerName: name,
@@ -465,9 +488,10 @@ export default function CartPage() {
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-primary">
-                      ₹
-                      {(item.selectedSize.price * item.quantity).toLocaleString(
-                        "en-IN",
+                      {item.selectedSize.label === "Custom Size" ? (
+                        "Custom"
+                      ) : (
+                        `₹${(item.selectedSize.price * item.quantity).toLocaleString("en-IN")}`
                       )}
                     </p>
                     <button
@@ -509,8 +533,19 @@ export default function CartPage() {
             <div className="space-y-3 mb-4">
               <div className="flex justify-between text-sm text-gray-600">
                 <span>Subtotal</span>
-                <span>₹{totalPrice.toLocaleString("en-IN")}</span>
+                <span>
+                  {hasCustomItems && totalPrice === 0 ? (
+                    "Custom"
+                  ) : (
+                    `₹${totalPrice.toLocaleString("en-IN")}`
+                  )}
+                </span>
               </div>
+              {hasCustomItems && (
+                <div className="text-xs text-red-600 font-bold bg-red-50 p-2.5 rounded-lg border border-red-100/50 leading-normal">
+                  Custom: The rate will be discussed by the admin
+                </div>
+              )}
               {appliedCoupon && (
                 <div className="flex justify-between text-sm text-green-600 font-medium">
                   <span>Discount ({appliedCoupon.code})</span>
@@ -528,7 +563,13 @@ export default function CartPage() {
               <div className="border-t pt-3 flex justify-between font-bold text-lg text-gray-900">
                 <span>Total</span>
                 <span className="text-primary">
-                  ₹{finalTotalPrice.toLocaleString("en-IN")}
+                  {hasCustomItems && finalTotalPrice === 0 ? (
+                    "Custom"
+                  ) : hasCustomItems ? (
+                    `₹${finalTotalPrice.toLocaleString("en-IN")} + Custom`
+                  ) : (
+                    `₹${finalTotalPrice.toLocaleString("en-IN")}`
+                  )}
                 </span>
               </div>
             </div>

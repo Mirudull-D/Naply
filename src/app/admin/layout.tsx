@@ -29,14 +29,14 @@ export default function AdminLayout({
           
           {/* Sidebar */}
           <div className="relative flex w-64 max-w-xs flex-1 bg-white">
-            <div className="absolute right-0 top-0 -mr-12 pt-4">
+            <div className="absolute right-4 top-4 z-50">
               <button
                 type="button"
-                className="ml-1 flex h-10 w-10 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
+                className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-red-600 transition-colors"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 <span className="sr-only">Close sidebar</span>
-                <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" aria-hidden="true">
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
