@@ -8,16 +8,17 @@ import { useWishlist } from '@/context/WishlistContext';
 
 interface ProductCardProps {
   product: Product;
+  priority?: boolean;
 }
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product, priority = false }: ProductCardProps) {
   const [imgError, setImgError] = useState(false);
   const { toggleItem, isInWishlist } = useWishlist();
   
   const [isClient, setIsClient] = useState(false);
   useEffect(() => setIsClient(true), []);
 
-  const discount = product.discount ?? 0;
+  const discount = 12;
   const currentPrice = product.price;
   const inWishlist = isClient ? isInWishlist(product.id) : false;
 
@@ -46,6 +47,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             src={product.thumbnail}
             alt={product.name}
             fill
+            priority={priority}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
             onError={() => setImgError(true)}

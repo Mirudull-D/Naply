@@ -285,7 +285,13 @@ export default function CartPage() {
       if (res.success) {
         clearCart();
         setIsPlacingOrder(false);
-        const whatsappUrl = `https://api.whatsapp.com/send/?phone=${phoneNumber}&text=${encodeURIComponent(message)}`;
+        
+        const displayId = res.ordId || (res.id ? res.id.substring(0, 8).toUpperCase() : 'PENDING');
+        const finalMessage = message
+          .replace('*New Order Inquiry*', `*New Order Inquiry (${displayId})*`)
+          .replace('*New Custom Order Inquiry*', `*New Custom Order Inquiry (${displayId})*`);
+          
+        const whatsappUrl = `https://api.whatsapp.com/send/?phone=${phoneNumber}&text=${encodeURIComponent(finalMessage)}`;
         window.open(whatsappUrl, "_blank");
       } else {
         setFormError(res.error || "Failed to place order in database");

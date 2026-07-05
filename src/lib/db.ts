@@ -71,8 +71,8 @@ export async function getProductsFromDB(): Promise<Product[]> {
       discount: discount > 0 ? discount : undefined,
       images: sortedImages.map((img: any) => img.image_url),
       thumbnail: primaryImage ? primaryImage.image_url : (sortedImages[0]?.image_url || 'https://placehold.co/400x300/ea580c/white?text=No+Image'),
-      rating: 5.0, // Mocked rating
-      reviewCount: 0, // Mocked reviews
+      rating: 4.8, // Mocked rating
+      reviewCount: 124, // Mocked reviews
       inStock: sortedVariants.some((v: any) => v.stock > 0),
       sizes: sortedVariants.map((v: any) => {
         const varPrice = Number(v.price);
@@ -166,13 +166,25 @@ export async function getOrdersFromDB() {
 }
 
 export async function addOrderToDB(order: any) {
-  const customItems = order.items.filter((item: any) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId));
-  const catalogItems = order.items.filter((item: any) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId));
+  const getBaseId = (id: string) => id.split('_color_')[0];
+  const isCatalog = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(getBaseId(id));
+
+  const customItems = order.items.filter((item: any) => !isCatalog(item.productId));
+  const catalogItems = order.items.filter((item: any) => isCatalog(item.productId));
 
   let finalNotes = order.notes || order.customerAddress || "";
+  
+  const colorItems = order.items.filter((item: any) => item.productId.includes('_color_'));
+  if (colorItems.length > 0) {
+    const colorNotes = colorItems
+      .map((item: any) => `${item.productName || 'Bedspread'} - ${item.sizeLabel || 'Color Option'} (Qty: ${item.quantity})`)
+      .join(", ");
+    finalNotes = finalNotes ? `${finalNotes} | Selected Colors: ${colorNotes}` : `Selected Colors: ${colorNotes}`;
+  }
+
   if (customItems.length > 0) {
     const customItemsText = customItems
-      .map((item: any) => `${item.name || 'Custom Product'} (Qty: ${item.quantity}) [Custom Size: ${item.dimensions || 'As requested'}]`)
+      .map((item: any) => `${item.productName || item.name || 'Custom Product'} (Qty: ${item.quantity}) [Custom Size: ${item.dimensions || 'As requested'}]`)
       .join(", ");
     finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
   }
@@ -197,7 +209,7 @@ export async function addOrderToDB(order: any) {
   if (catalogItems.length > 0) {
     const itemsToInsert = catalogItems.map((item: any) => ({
       order_id: newOrder.id,
-      variant_id: item.productId,
+      variant_id: getBaseId(item.productId),
       quantity: item.quantity,
       unit_price: item.price
     }));
@@ -210,13 +222,25 @@ export async function addOrderToDB(order: any) {
 }
 
 export async function addInquiryToDB(order: any) {
-  const customItems = order.items.filter((item: any) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId));
-  const catalogItems = order.items.filter((item: any) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.productId));
+  const getBaseId = (id: string) => id.split('_color_')[0];
+  const isCatalog = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(getBaseId(id));
+
+  const customItems = order.items.filter((item: any) => !isCatalog(item.productId));
+  const catalogItems = order.items.filter((item: any) => isCatalog(item.productId));
 
   let finalNotes = order.notes || order.customerAddress || "";
+  
+  const colorItems = order.items.filter((item: any) => item.productId.includes('_color_'));
+  if (colorItems.length > 0) {
+    const colorNotes = colorItems
+      .map((item: any) => `${item.productName || 'Bedspread'} - ${item.sizeLabel || 'Color Option'} (Qty: ${item.quantity})`)
+      .join(", ");
+    finalNotes = finalNotes ? `${finalNotes} | Selected Colors: ${colorNotes}` : `Selected Colors: ${colorNotes}`;
+  }
+
   if (customItems.length > 0) {
     const customItemsText = customItems
-      .map((item: any) => `${item.name || 'Custom Product'} (Qty: ${item.quantity}) [Custom Size: ${item.dimensions || 'As requested'}]`)
+      .map((item: any) => `${item.productName || item.name || 'Custom Product'} (Qty: ${item.quantity}) [Custom Size: ${item.dimensions || 'As requested'}]`)
       .join(", ");
     finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
   }
@@ -241,7 +265,7 @@ export async function addInquiryToDB(order: any) {
   if (catalogItems.length > 0) {
     const itemsToInsert = catalogItems.map((item: any) => ({
       inquiry_id: inquiry.id,
-      variant_id: item.productId,
+      variant_id: getBaseId(item.productId),
       quantity: item.quantity,
       unit_price: item.price
     }));

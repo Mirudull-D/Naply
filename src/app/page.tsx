@@ -268,7 +268,7 @@ export default async function Home() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {bestsellers.map((product, i) => (
                 <FadeCard key={product.id} delay={i * 0.08}>
-                  <ProductCard product={product} />
+                  <ProductCard product={product} priority={i < 4} />
                 </FadeCard>
               ))}
             </div>

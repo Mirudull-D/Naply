@@ -539,7 +539,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                   </div>
                   
                   <div className="h-[220px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                       <BarChart data={yearData} margin={{ top: 20, right: 0, bottom: 0, left: -20 }}>
                         <XAxis 
                           dataKey="name" 
@@ -572,7 +572,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                   <p className="text-[10px] text-slate-500 mt-1 mb-6">₹{weeklyTotalRevenue.toLocaleString('en-IN')} total</p>
                   
                   <div className="h-[220px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                       <BarChart data={weekData} margin={{ top: 20, right: 0, bottom: 0, left: -20 }}>
                         <XAxis 
                           dataKey="name" 

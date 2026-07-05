@@ -18,9 +18,27 @@ export async function placeOrderAction(orderData: any) {
 
 export async function placeInquiryAction(orderData: any) {
   try {
-    await addInquiryToDB(orderData);
+    const inquiry = await addInquiryToDB(orderData);
     revalidatePath('/admin/whatsapp');
-    return { success: true };
+    
+    // Generate the ORD ID exactly how the UI does it
+    const { supabaseAdmin } = await import('@/lib/db');
+    const { data: allInquiries } = await supabaseAdmin
+      .from('inquiries')
+      .select('id, created_at')
+      .order('created_at', { ascending: true });
+      
+    let ordId = 'PENDING';
+    if (allInquiries) {
+      const idx = allInquiries.findIndex(inq => inq.id === inquiry.id);
+      if (idx !== -1) {
+        const year = new Date(inquiry.created_at || new Date()).getFullYear();
+        const numStr = String(idx + 1).padStart(4, '0');
+        ordId = `ORD-${year}-${numStr}`;
+      }
+    }
+    
+    return { success: true, id: inquiry.id, ordId, createdAt: inquiry.created_at };
   } catch (error) {
     console.error('Failed to place inquiry:', error);
     return { success: false, error: 'Failed to place inquiry' };

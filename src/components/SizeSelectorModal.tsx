@@ -9,11 +9,13 @@ interface SizeSelectorModalProps {
   product: Product;
   isOpen: boolean;
   onClose: () => void;
+  selectedColorImage?: string;
+  selectedColorIndex?: number;
 }
 
 // Sizes and heights are now generated dynamically based on the product variants
 
-export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSelectorModalProps) {
+export default function SizeSelectorModal({ product, isOpen, onClose, selectedColorImage, selectedColorIndex }: SizeSelectorModalProps) {
   const { addItem } = useCart();
   const router = useRouter();
   const discount = product.discount ?? 0;
@@ -161,8 +163,16 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   const handleAddToCart = () => {
     if (!selectedVariant || isAddingToCart || isBuyingNow) return;
     setIsAddingToCart(true);
+    
+    const productToAdd = selectedColorImage ? { ...product, thumbnail: selectedColorImage } : product;
+    let variantToAdd = { ...selectedVariant };
+    if (selectedColorIndex) {
+      variantToAdd.id = `${variantToAdd.id}_color_${selectedColorIndex}`;
+      variantToAdd.label = `${variantToAdd.label} (Color Option ${selectedColorIndex})`;
+    }
+
     setTimeout(() => {
-      addItem(product, selectedVariant as Size, quantity);
+      addItem(productToAdd, variantToAdd as Size, quantity);
       setIsAdded(true);
       setIsAddingToCart(false);
     }, 600);
@@ -171,8 +181,16 @@ export default function SizeSelectorModal({ product, isOpen, onClose }: SizeSele
   const handleBuyNow = () => {
     if (!selectedVariant || isAddingToCart || isBuyingNow) return;
     setIsBuyingNow(true);
+    
+    const productToAdd = selectedColorImage ? { ...product, thumbnail: selectedColorImage } : product;
+    let variantToAdd = { ...selectedVariant };
+    if (selectedColorIndex) {
+      variantToAdd.id = `${variantToAdd.id}_color_${selectedColorIndex}`;
+      variantToAdd.label = `${variantToAdd.label} (Color Option ${selectedColorIndex})`;
+    }
+
     setTimeout(() => {
-      addItem(product, selectedVariant as Size, quantity);
+      addItem(productToAdd, variantToAdd as Size, quantity);
       router.push('/cart');
     }, 600);
   };
