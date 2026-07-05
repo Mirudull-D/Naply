@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Product } from '@/types';
-import { deleteProductAction, toggleVariantStockAction, updateVariantPriceAction, addVariantAction } from '@/app/actions/productActions';
+import { deleteProductAction, toggleVariantStockAction, updateVariantPriceAction, addVariantAction, deleteVariantAction } from '@/app/actions/productActions';
 
 export default function ProductRow({ product }: { product: Product }) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -14,6 +15,7 @@ export default function ProductRow({ product }: { product: Product }) {
   const [newLabel, setNewLabel] = useState('');
   const [newDimension, setNewDimension] = useState('');
   const [newPrice, setNewPrice] = useState('');
+  const [newMrp, setNewMrp] = useState('');
 
   const handleEditClick = (variant: any) => {
     setEditingVariantId(variant.id);
@@ -30,15 +32,20 @@ export default function ProductRow({ product }: { product: Product }) {
 
   const handleAddVariant = async () => {
     if (!newLabel || !newDimension || !newPrice) return alert("Please fill all fields");
+    const sellingPrice = Number(newPrice);
+    const mrp = newMrp ? Number(newMrp) : (sellingPrice + 12);
+
     await addVariantAction(product.id, {
       label: newLabel,
       dimension: newDimension,
-      price: Number(newPrice)
+      price: sellingPrice,
+      mrp: mrp
     });
     setIsAddingVariant(false);
     setNewLabel('');
     setNewDimension('');
     setNewPrice('');
+    setNewMrp('');
   };
 
   const activeVariantsCount = product.sizes?.filter(s => s.inStock !== false).length || 0;
@@ -82,11 +89,19 @@ export default function ProductRow({ product }: { product: Product }) {
           )}
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-          <form action={async () => {
-            await deleteProductAction(product.id);
-          }}>
-            <button className="text-red-600 hover:text-red-900 font-medium">Delete Product</button>
-          </form>
+          <div className="flex justify-end items-center gap-4">
+            <Link 
+              href={`/admin/products/${product.id}/edit`}
+              className="text-blue-600 hover:text-blue-900 font-medium"
+            >
+              Edit Details
+            </Link>
+            <form action={async () => {
+              await deleteProductAction(product.id);
+            }}>
+              <button className="text-red-600 hover:text-red-900 font-medium">Delete Product</button>
+            </form>
+          </div>
         </td>
       </tr>
 
@@ -165,12 +180,21 @@ export default function ProductRow({ product }: { product: Product }) {
                               Save
                             </button>
                           ) : (
-                            <button 
-                              onClick={() => handleEditClick(variant)}
-                              className="text-blue-600 hover:text-blue-900"
-                            >
-                              Edit Prices
-                            </button>
+                            <div className="flex justify-end gap-3 items-center">
+                              <button 
+                                onClick={() => handleEditClick(variant)}
+                                className="text-blue-600 hover:text-blue-900"
+                              >
+                                Edit Prices
+                              </button>
+                              <form action={async () => {
+                                await deleteVariantAction(variant.id);
+                              }}>
+                                <button className="text-red-500 hover:text-red-700 p-1" title="Delete Variant">
+                                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                              </form>
+                            </div>
                           )}
                         </td>
                       </tr>
@@ -187,6 +211,9 @@ export default function ProductRow({ product }: { product: Product }) {
                         </td>
                         <td className="px-4 py-3">
                           <input type="number" placeholder="Price" value={newPrice} onChange={e => setNewPrice(e.target.value)} className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-orange-500" />
+                        </td>
+                        <td className="px-4 py-3">
+                          <input type="number" placeholder="MRP" value={newMrp} onChange={e => setNewMrp(e.target.value)} className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-orange-500" />
                         </td>
                         <td className="px-4 py-3 text-center">-</td>
                         <td className="px-4 py-3 text-right">

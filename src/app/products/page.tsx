@@ -80,6 +80,15 @@ export default async function ProductsPage({
       filtered.sort((a, b) => parseInt(b.id) - parseInt(a.id));
       break;
     default:
+      if (categoryFilter && categoryFilter.toLowerCase() === 'pillows') {
+        filtered.sort((a, b) => {
+          const aIsSnow = a.name.toLowerCase().includes('snow fiber pillow');
+          const bIsSnow = b.name.toLowerCase().includes('snow fiber pillow');
+          if (aIsSnow && !bIsSnow) return -1;
+          if (!aIsSnow && bIsSnow) return 1;
+          return 0;
+        });
+      }
       break;
   }
 

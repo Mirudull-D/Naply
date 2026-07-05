@@ -150,7 +150,7 @@ export async function updateVariantPriceAction(productId: string, variantId: str
   revalidatePath('/products');
 }
 
-export async function addVariantAction(productId: string, variantData: { label: string, dimension: string, price: number }) {
+export async function addVariantAction(productId: string, variantData: { label: string, dimension: string, price: number, mrp?: number }) {
   const supabase = await createClient();
   
   // Parse dimensions like "72x30" or "72x30x6"
@@ -166,10 +166,97 @@ export async function addVariantAction(productId: string, variantData: { label: 
     width,
     height,
     price: variantData.price,
+    original_price: variantData.mrp || (variantData.price + 12),
     stock: 10,
     sku: `VAR-${Math.random().toString(36).substring(7).toUpperCase()}`
   });
   
   revalidatePath('/admin/products');
   revalidatePath('/products');
+}
+
+export async function deleteVariantAction(variantId: string) {
+  const supabase = await createClient();
+  await supabase.from('variants').delete().eq('id', variantId);
+  revalidatePath('/admin/products');
+  revalidatePath('/products');
+}
+
+export async function updateProductAction(productId: string, formData: FormData) {
+  const supabase = await createClient();
+  
+  const name = formData.get('name') as string;
+  const category = formData.get('category') as string;
+  const description = formData.get('description') as string;
+  const primaryImageIndex = parseInt(formData.get('primaryImageIndex') as string || '0');
+  
+  const existingImagesJson = formData.get('existingImages') as string;
+  const existingImages = existingImagesJson ? JSON.parse(existingImagesJson) : [];
+  const files = formData.getAll('images') as File[];
+
+  // 1. Upload new images
+  const uploadedUrls: { url: string, isPrimary: boolean }[] = [];
+  
+  // First, add existing images that were kept
+  existingImages.forEach((img: any, idx: number) => {
+    uploadedUrls.push({ url: img.url, isPrimary: idx === primaryImageIndex });
+  });
+
+  // Then upload new files
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (file && file.size > 0) {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const filePath = `products/${fileName}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('product-images')
+        .upload(filePath, file);
+        
+      if (!uploadError) {
+        const { data: { publicUrl } } = supabase.storage
+          .from('product-images')
+          .getPublicUrl(filePath);
+          
+        uploadedUrls.push({ url: publicUrl, isPrimary: (existingImages.length + i) === primaryImageIndex });
+      }
+    }
+  }
+
+  // 2. Update or get category
+  let { data: material } = await supabase.from('materials').select('id').eq('name', category).single();
+  if (!material) {
+    const { data: newMat } = await supabase.from('materials').insert({ name: category }).select('id').single();
+    material = newMat;
+  }
+
+  // 3. Update mattress
+  await supabase
+    .from('mattresses')
+    .update({
+      name,
+      description,
+      material_id: material?.id
+    })
+    .eq('id', productId);
+
+  // 4. Update images
+  // Delete old images
+  await supabase.from('product_images').delete().eq('mattress_id', productId);
+  
+  // Insert current images
+  if (uploadedUrls.length > 0) {
+    const imageInserts = uploadedUrls.map((img, idx) => ({
+      mattress_id: productId,
+      image_url: img.url,
+      is_primary: img.isPrimary,
+      sort_order: idx
+    }));
+    await supabase.from('product_images').insert(imageInserts);
+  }
+
+  revalidatePath('/admin/products');
+  revalidatePath('/products');
+  revalidatePath(`/product/${productId}`); // Or by slug if known
 }

@@ -43,6 +43,13 @@ export default function CartPage() {
     }
   }, [profile, user]);
 
+  useEffect(() => {
+    if (hasCustomItems && appliedCoupon) {
+      setAppliedCoupon(null);
+      setCouponCode("");
+    }
+  }, [hasCustomItems, appliedCoupon]);
+
   const handleApplyCoupon = async () => {
     if (!couponCode) return;
     setLoadingCoupon(true);
@@ -581,48 +588,50 @@ export default function CartPage() {
             </div>
 
             {/* Coupon Section */}
-            <div className="border-t border-b py-4 my-4">
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                Apply Coupon
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value)}
-                  disabled={!!appliedCoupon}
-                  placeholder="Enter code"
-                  className="flex-1 min-w-0 h-10 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm uppercase font-semibold"
-                />
-                {appliedCoupon ? (
-                  <button
-                    type="button"
-                    onClick={handleRemoveCoupon}
-                    className="h-10 bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold px-4 rounded-lg text-sm transition-colors flex items-center justify-center shrink-0"
-                  >
-                    Remove
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleApplyCoupon}
-                    disabled={loadingCoupon || !couponCode}
-                    className="h-10 bg-primary hover:bg-primary-dark text-white font-semibold px-4 rounded-lg text-sm transition-colors disabled:opacity-50 flex items-center justify-center shrink-0"
-                  >
-                    {loadingCoupon ? "..." : "Apply"}
-                  </button>
+            {!hasCustomItems && (
+              <div className="border-t border-b py-4 my-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                  Apply Coupon
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value)}
+                    disabled={!!appliedCoupon}
+                    placeholder="Enter code"
+                    className="flex-1 min-w-0 h-10 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm uppercase font-semibold"
+                  />
+                  {appliedCoupon ? (
+                    <button
+                      type="button"
+                      onClick={handleRemoveCoupon}
+                      className="h-10 bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold px-4 rounded-lg text-sm transition-colors flex items-center justify-center shrink-0"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleApplyCoupon}
+                      disabled={loadingCoupon || !couponCode}
+                      className="h-10 bg-primary hover:bg-primary-dark text-white font-semibold px-4 rounded-lg text-sm transition-colors disabled:opacity-50 flex items-center justify-center shrink-0"
+                    >
+                      {loadingCoupon ? "..." : "Apply"}
+                    </button>
+                  )}
+                </div>
+                {couponError && (
+                  <p className="text-xs text-red-500 mt-1">{couponError}</p>
+                )}
+                {appliedCoupon && (
+                  <p className="text-xs text-green-600 mt-1 font-semibold">
+                    ✓ Coupon applied! Saved ₹
+                    {appliedCoupon.discountAmount.toLocaleString("en-IN")}.
+                  </p>
                 )}
               </div>
-              {couponError && (
-                <p className="text-xs text-red-500 mt-1">{couponError}</p>
-              )}
-              {appliedCoupon && (
-                <p className="text-xs text-green-600 mt-1 font-semibold">
-                  ✓ Coupon applied! Saved ₹
-                  {appliedCoupon.discountAmount.toLocaleString("en-IN")}.
-                </p>
-              )}
-            </div>
+            )}
 
             {formError && (
               <div className="bg-red-50 text-red-600 text-xs rounded-lg p-3 mb-4 font-medium border border-red-100">
@@ -640,7 +649,7 @@ export default function CartPage() {
               </svg>
               {isPlacingOrder ? "Processing..." : "Order via WhatsApp"}
             </button>
-            <p className="text-xs text-gray-500 text-center mt-3">
+            <p className="text-xs font-bold text-gray-700 text-center mt-3">
               Delivery charges may vary according to the location. Pay on
               delivery available.
             </p>

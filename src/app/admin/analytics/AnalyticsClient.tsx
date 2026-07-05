@@ -33,16 +33,21 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   };
   const currentWeek = getWeekNumber(now);
 
+  // Only include completed orders to match the Orders Management page and exclude pending WhatsApp requests
+  const validInitialInquiries = useMemo(() => {
+    return initialInquiries.filter(order => order.status?.toLowerCase() === 'completed');
+  }, [initialInquiries]);
+
   // Fallback "Today" logic for demonstration if no actual sales occurred today.
   let simulatedToday = now;
-  const hasRealOrdersToday = initialInquiries.some(order => {
+  const hasRealOrdersToday = validInitialInquiries.some(order => {
     if (!order.created_at) return false;
     const d = new Date(order.created_at);
     return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   });
 
-  if (!hasRealOrdersToday && initialInquiries.length > 0) {
-    const sorted = [...initialInquiries].filter(o => o.created_at).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  if (!hasRealOrdersToday && validInitialInquiries.length > 0) {
+    const sorted = [...validInitialInquiries].filter(o => o.created_at).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     if (sorted.length > 0) {
       simulatedToday = new Date(sorted[0].created_at);
     }
@@ -52,10 +57,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   const isThisMonth = (d: Date) => !isNaN(d.getTime()) && d.getMonth() === simulatedToday.getMonth() && d.getFullYear() === simulatedToday.getFullYear();
 
   const filteredInquiries = useMemo(() => {
-    // Only include completed orders to match the Orders Management page and exclude pending WhatsApp requests
-    const actualOrders = initialInquiries.filter(order => order.status?.toLowerCase() === 'completed');
-    
-    return actualOrders.filter(order => {
+    return validInitialInquiries.filter(order => {
       if (!order.created_at) return false;
       const d = new Date(order.created_at);
       if (period === 'All Time') return true;
@@ -130,8 +132,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     }
   });
 
-  // Only include completed orders globally for charts and today's sales
-  const validInitialInquiries = initialInquiries.filter(order => order.status?.toLowerCase() === 'completed');
+  // (validInitialInquiries is already computed at the top)
 
   validInitialInquiries.forEach(order => {
     const d = new Date(order.created_at);
