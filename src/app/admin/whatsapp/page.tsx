@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { updateInquiryStatusAction, getAllInquiriesAction } from '@/app/actions/orderActions';
+import { getColorName, BEDSPREAD_COLORS } from '@/lib/colors';
+import Image from 'next/image';
 
 type RequestStatus = 'Pending' | 'Contacted' | 'Completed';
 
@@ -13,6 +15,7 @@ interface OrderItem {
   size: string;
   qty: number;
   unitPrice: number;
+  image: string;
 }
 
 interface WhatsAppRequest {
@@ -64,14 +67,44 @@ export default function WhatsAppCenterPage() {
         }) : 'Unknown Date',
         createdAt: inq.created_at || new Date().toISOString(),
         status: (inq.status as RequestStatus) || 'Pending',
-        items: (inq.inquiry_items || []).map((item: any) => ({
-          id: item.id,
-          product: item.variant?.mattress?.name || 'Unknown Product',
-          variant: 'Standard',
-          size: item.variant?.size_name || 'N/A',
-          qty: item.quantity || 1,
-          unitPrice: item.unit_price || 0,
-        })),
+        items: (inq.inquiry_items || []).map((item: any) => {
+          let image = 'https://placehold.co/400x300?text=No+Image';
+          let finalSizeLabel = item.variant?.size_name || 'N/A';
+          
+          const imagesArr = item.variant?.mattress?.product_images || [];
+          const sorted = [...imagesArr].sort((a:any, b:any) => a.sort_order - b.sort_order);
+          if (sorted.length > 0) image = sorted[0].image_url;
+
+          // Try to parse color from notes for legacy "Color Option X"
+          if (inq.notes && (item.variant?.mattress?.name || '').toLowerCase().includes('bed')) {
+            const match = inq.notes.match(/\(Color Option (\d+)\)/);
+            if (match) {
+              const idx = parseInt(match[1]);
+              finalSizeLabel = `${finalSizeLabel} (${getColorName(idx)})`;
+              if (sorted[idx - 1]) image = sorted[idx - 1].image_url;
+            } else {
+              // Try to find if it already has the mapped color name
+              for (const [key, name] of Object.entries(BEDSPREAD_COLORS)) {
+                if (inq.notes.includes(`(${name})`)) {
+                   finalSizeLabel = `${finalSizeLabel} (${name})`;
+                   const idx = parseInt(key);
+                   if (sorted[idx - 1]) image = sorted[idx - 1].image_url;
+                   break;
+                }
+              }
+            }
+          }
+
+          return {
+            id: item.id,
+            product: item.variant?.mattress?.name || 'Unknown Product',
+            variant: 'Standard',
+            size: finalSizeLabel,
+            qty: item.quantity || 1,
+            unitPrice: item.unit_price || 0,
+            image
+          };
+        }),
       }));
       setRequests(formattedRequests);
     }
@@ -310,7 +343,10 @@ export default function WhatsAppCenterPage() {
                 return (
                   <React.Fragment key={req.id}>
                     {/* Main Row */}
-                    <tr className={`hover:bg-gray-50 transition-colors ${isExpanded ? 'bg-gray-50' : ''}`}>
+                    <tr 
+                      className={`hover:bg-gray-50 transition-colors cursor-pointer ${isExpanded ? 'bg-gray-50' : ''}`}
+                      onClick={() => setExpandedId(isExpanded ? null : req.id)}
+                    >
                       <td className="px-6 py-4 text-xs font-bold text-gray-500">{req.ordId}</td>
                       <td className="px-6 py-4 font-bold text-gray-900">{req.customer}</td>
                       <td className="px-6 py-4 text-gray-600">{req.phone}</td>
@@ -328,7 +364,11 @@ export default function WhatsAppCenterPage() {
                       <td className="px-6 py-4">
                         <select 
                           value={req.status}
-                          onChange={(e) => updateStatus(req.id, e.target.value as RequestStatus)}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            updateStatus(req.id, e.target.value as RequestStatus);
+                          }}
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold border outline-none cursor-pointer appearance-none ${getStatusColor(req.status)}`}
                           style={{ backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`, backgroundPosition: 'right 0.25rem center', backgroundRepeat: 'no-repeat', backgroundSize: '1.25em 1.25em', paddingRight: '2rem' }}
                         >
@@ -339,7 +379,10 @@ export default function WhatsAppCenterPage() {
                       </td>
                       <td className="px-6 py-4 text-right">
                         <button 
-                          onClick={() => setExpandedId(isExpanded ? null : req.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExpandedId(isExpanded ? null : req.id);
+                          }}
                           className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors ${isExpanded ? 'bg-gray-900 text-white' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'}`}
                         >
                           {isExpanded ? 'Close' : 'View'}
@@ -376,7 +419,12 @@ export default function WhatsAppCenterPage() {
                                 <tbody className="divide-y divide-gray-50">
                                   {req.items.map((item, idx) => (
                                     <tr key={idx}>
-                                      <td className="px-4 py-3 font-bold text-gray-900">{item.product}</td>
+                                      <td className="px-4 py-3 font-bold text-gray-900 flex items-center gap-3">
+                                        <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
+                                          <Image src={item.image} alt={item.product} fill sizes="40px" className="object-cover" />
+                                        </div>
+                                        {item.product}
+                                      </td>
                                       <td className="px-4 py-3 text-gray-500">{item.variant}</td>
                                       <td className="px-4 py-3 text-gray-500">{item.size}</td>
                                       <td className="px-4 py-3 text-center font-bold text-gray-900">{item.qty}</td>

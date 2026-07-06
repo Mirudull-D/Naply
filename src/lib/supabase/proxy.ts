@@ -62,13 +62,19 @@ export async function updateSession(request: NextRequest) {
 
   // Role-based access control for admin routes
   if (user && request.nextUrl.pathname.startsWith('/admin')) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single()
+    let role = user.user_metadata?.role?.toUpperCase();
 
-    if (profile?.role?.toUpperCase() !== 'ADMIN') {
+    // Fallback for existing users without role in metadata
+    if (!role) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+      role = profile?.role?.toUpperCase();
+    }
+
+    if (role !== 'ADMIN') {
       // User is logged in but not an admin, redirect to home
       const url = request.nextUrl.clone()
       url.pathname = '/'

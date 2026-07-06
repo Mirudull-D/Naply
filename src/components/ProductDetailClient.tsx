@@ -6,6 +6,7 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { type Product } from '@/types';
 import SizeSelectorModal from './SizeSelectorModal';
+import { getColorName } from '@/lib/colors';
 
 export default function ProductDetailClient({ product }: { product: Product }) {
   // Use actual product images or fallback
@@ -146,7 +147,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                           ? 'ring-2 ring-gray-900 ring-offset-2 shadow-md' 
                           : 'ring-1 ring-gray-200 hover:ring-gray-400 hover:shadow-sm opacity-80 hover:opacity-100'
                       }`}
-                      title={`Color Option ${i + 1}`}
+                      title={getColorName(i + 1)}
                     >
                       <Image
                         src={img}
@@ -220,7 +221,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     const variantToAdd = {
                       ...baseVariant,
                       id: `${baseVariant.id}_color_${selectedImage + 1}`,
-                      label: `${baseVariant.label} (Color Option ${selectedImage + 1})`
+                      label: `${baseVariant.label} (${getColorName(selectedImage + 1)})`
                     };
 
                     setTimeout(() => {

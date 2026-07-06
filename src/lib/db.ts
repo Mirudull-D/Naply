@@ -2,18 +2,21 @@ import { Product, Size } from '@/types';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
 
+import { unstable_cache } from 'next/cache';
+
 // Secure admin client bypassing RLS (fallback to anon key if service role is missing to prevent crash)
 export const supabaseAdmin = createSupabaseAdmin(
   process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co',
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder'
 );
 
-export async function getProductsFromDB(): Promise<Product[]> {
-  const supabase = await createClient();
-
-  // We type cast select to any for simplicity here due to complex joins,
+export const getProductsFromDB = unstable_cache(
+  async (): Promise<Product[]> => {
+    // We use supabaseAdmin instead of createClient to avoid Next.js cookie errors inside unstable_cache
+    
+    // We type cast select to any for simplicity here due to complex joins,
   // but in production you can generate deep types from database.types.ts
-  const { data: mattresses, error } = await supabase
+  const { data: mattresses, error } = await supabaseAdmin
     .from('mattresses')
     .select(`
       *,
@@ -100,7 +103,10 @@ export async function getProductsFromDB(): Promise<Product[]> {
   });
 
   return mattressesList;
-}
+  },
+  ['products-catalog'],
+  { revalidate: 60, tags: ['products'] }
+);
 
 // Below are placeholders for other operations.
 // These need to be adapted to Supabase as well.
@@ -118,37 +124,41 @@ export async function updateProductInDB(updatedProduct: Product) {
 }
 
 export async function getOrdersFromDB() {
-  const { data: posOrders, error: posError } = await supabaseAdmin
-    .from('orders')
-    .select(`
-      *,
-      order_items (
+  const [ordersResponse, inquiriesResponse] = await Promise.all([
+    supabaseAdmin
+      .from('orders')
+      .select(`
         *,
-        variant:variants (
-          size_name,
-          mattress:mattresses (
-            name,
-            materials ( name )
+        order_items (
+          *,
+          variant:variants (
+            size_name,
+            mattress:mattresses (
+              name,
+              materials ( name )
+            )
           )
         )
-      )
-    `);
-    
-  const { data: webInquiries, error: webError } = await supabaseAdmin
-    .from('inquiries')
-    .select(`
-      *,
-      inquiry_items (
+      `),
+    supabaseAdmin
+      .from('inquiries')
+      .select(`
         *,
-        variant:variants (
-          size_name,
-          mattress:mattresses (
-            name,
-            materials ( name )
+        inquiry_items (
+          *,
+          variant:variants (
+            size_name,
+            mattress:mattresses (
+              name,
+              materials ( name )
+            )
           )
         )
-      )
-    `);
+      `)
+  ]);
+  
+  const { data: posOrders, error: posError } = ordersResponse;
+  const { data: webInquiries, error: webError } = inquiriesResponse;
   
   if (posError) {
     console.error('Error fetching orders:', posError);

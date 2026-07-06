@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { type Product, type Size } from '@/types';
 import { useCart } from '@/context/CartContext';
+import { getColorName } from '@/lib/colors';
 
 interface SizeSelectorModalProps {
   product: Product;
@@ -168,7 +169,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose, selectedCo
     let variantToAdd = { ...selectedVariant };
     if (selectedColorIndex) {
       variantToAdd.id = `${variantToAdd.id}_color_${selectedColorIndex}`;
-      variantToAdd.label = `${variantToAdd.label} (Color Option ${selectedColorIndex})`;
+      variantToAdd.label = `${variantToAdd.label} (${getColorName(selectedColorIndex)})`;
     }
 
     setTimeout(() => {
@@ -186,7 +187,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose, selectedCo
     let variantToAdd = { ...selectedVariant };
     if (selectedColorIndex) {
       variantToAdd.id = `${variantToAdd.id}_color_${selectedColorIndex}`;
-      variantToAdd.label = `${variantToAdd.label} (Color Option ${selectedColorIndex})`;
+      variantToAdd.label = `${variantToAdd.label} (${getColorName(selectedColorIndex)})`;
     }
 
     setTimeout(() => {

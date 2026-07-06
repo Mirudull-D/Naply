@@ -20,14 +20,14 @@ export async function placeInquiryAction(orderData: any) {
   try {
     const inquiry = await addInquiryToDB(orderData);
     revalidatePath('/admin/whatsapp');
-    
+
     // Generate the ORD ID exactly how the UI does it
     const { supabaseAdmin } = await import('@/lib/db');
     const { data: allInquiries } = await supabaseAdmin
       .from('inquiries')
       .select('id, created_at')
       .order('created_at', { ascending: true });
-      
+
     let ordId = 'PENDING';
     if (allInquiries) {
       const idx = allInquiries.findIndex(inq => inq.id === inquiry.id);
@@ -37,7 +37,7 @@ export async function placeInquiryAction(orderData: any) {
         ordId = `ORD-${year}-${numStr}`;
       }
     }
-    
+
     return { success: true, id: inquiry.id, ordId, createdAt: inquiry.created_at };
   } catch (error) {
     console.error('Failed to place inquiry:', error);
@@ -59,7 +59,8 @@ export async function getAllInquiriesAction() {
           variant:variants (
             size_name,
             mattress:mattresses (
-              name
+              name,
+              product_images(image_url, sort_order)
             )
           )
         )
@@ -173,6 +174,16 @@ export async function toggleUserRoleAction(userId: string, newRole: string) {
       .eq('id', userId);
 
     if (error) throw error;
+
+    // Also sync the role to auth user_metadata so middleware doesn't have to query profiles
+    const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(userId);
+    if (authUser?.user) {
+      const currentMetadata = authUser.user.user_metadata || {};
+      await supabaseAdmin.auth.admin.updateUserById(userId, {
+        user_metadata: { ...currentMetadata, role: newRole }
+      });
+    }
+
     revalidatePath('/admin/users');
     return { success: true };
   } catch (error) {
