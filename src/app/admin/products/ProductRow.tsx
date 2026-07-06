@@ -111,6 +111,18 @@ export default function ProductRow({ product }: { product: Product }) {
           <td colSpan={5} className="bg-gray-50/50 p-0 border-b border-gray-100">
             <div className="px-2 sm:px-14 py-4 overflow-x-auto">
               <div className="bg-white rounded-xl shadow-sm border border-gray-200 min-w-[600px]">
+                <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex justify-between items-center rounded-t-xl">
+                  <h4 className="text-sm font-semibold text-gray-700">Product Variants</h4>
+                  {!isAddingVariant && (
+                    <button 
+                      onClick={() => setIsAddingVariant(true)}
+                      className="text-orange-600 hover:text-orange-700 font-semibold text-sm flex items-center gap-1"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                      Add Size
+                    </button>
+                  )}
+                </div>
                 <table className="min-w-full divide-y divide-gray-100">
                   <thead className="bg-gray-50">
                     <tr>
@@ -123,6 +135,39 @@ export default function ProductRow({ product }: { product: Product }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
+                    {isAddingVariant && (
+                      <tr className="bg-orange-50/50 border-b border-orange-100">
+                        <td className="px-4 py-3">
+                          <select 
+                            value={newLabel} 
+                            onChange={e => setNewLabel(e.target.value)} 
+                            className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:border-orange-500 bg-white"
+                          >
+                            <option value="" disabled>Select Size</option>
+                            <option value="Single">Single</option>
+                            <option value="Double">Double</option>
+                            <option value="Queen">Queen</option>
+                            <option value="King">King</option>
+                          </select>
+                        </td>
+                        <td className="px-4 py-3">
+                          <input type="text" placeholder="72x30x6" value={newDimension} onChange={e => setNewDimension(e.target.value)} className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-orange-500" />
+                        </td>
+                        <td className="px-4 py-3">
+                          <input type="number" placeholder="Price" value={newPrice} onChange={e => setNewPrice(e.target.value)} className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-orange-500" />
+                        </td>
+                        <td className="px-4 py-3">
+                          <input type="number" placeholder="MRP" value={newMrp} onChange={e => setNewMrp(e.target.value)} className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-orange-500" />
+                        </td>
+                        <td className="px-4 py-3 text-center">-</td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex justify-end gap-2">
+                            <button onClick={handleAddVariant} className="text-green-600 font-semibold text-sm hover:text-green-800">Save</button>
+                            <button onClick={() => setIsAddingVariant(false)} className="text-gray-500 font-semibold text-sm hover:text-gray-700">Cancel</button>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
                     {product.sizes?.map((variant) => (
                       <tr key={variant.id} className={variant.inStock === false ? 'opacity-50 bg-gray-50' : 'hover:bg-orange-50/30'}>
                         <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
@@ -200,43 +245,7 @@ export default function ProductRow({ product }: { product: Product }) {
                       </tr>
                     ))}
                   </tbody>
-                  {isAddingVariant && (
-                    <tbody className="bg-orange-50/50">
-                      <tr>
-                        <td className="px-4 py-3">
-                          <input type="text" placeholder="Size (e.g. Single)" value={newLabel} onChange={e => setNewLabel(e.target.value)} className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-orange-500" />
-                        </td>
-                        <td className="px-4 py-3">
-                          <input type="text" placeholder="72x30x6" value={newDimension} onChange={e => setNewDimension(e.target.value)} className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-orange-500" />
-                        </td>
-                        <td className="px-4 py-3">
-                          <input type="number" placeholder="Price" value={newPrice} onChange={e => setNewPrice(e.target.value)} className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-orange-500" />
-                        </td>
-                        <td className="px-4 py-3">
-                          <input type="number" placeholder="MRP" value={newMrp} onChange={e => setNewMrp(e.target.value)} className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:border-orange-500" />
-                        </td>
-                        <td className="px-4 py-3 text-center">-</td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex justify-end gap-2">
-                            <button onClick={handleAddVariant} className="text-green-600 font-semibold text-sm hover:text-green-800">Save</button>
-                            <button onClick={() => setIsAddingVariant(false)} className="text-gray-500 font-semibold text-sm hover:text-gray-700">Cancel</button>
-                          </div>
-                        </td>
-                      </tr>
-                    </tbody>
-                  )}
                 </table>
-                {!isAddingVariant && (
-                  <div className="bg-gray-50 px-4 py-3 border-t border-gray-100 flex justify-end">
-                    <button 
-                      onClick={() => setIsAddingVariant(true)}
-                      className="text-orange-600 hover:text-orange-700 font-semibold text-sm flex items-center gap-1"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                      Add Size
-                    </button>
-                  </div>
-                )}
               </div>
             </div>
           </td>

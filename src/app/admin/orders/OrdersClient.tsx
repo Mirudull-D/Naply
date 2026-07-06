@@ -29,15 +29,22 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
   const completedOrders = chronologicallySortedOrders.filter(o => o.status?.toLowerCase() === 'completed');
 
   const ordersWithInvoice = completedOrders.map((order) => {
-    const year = new Date(order.created_at || new Date()).getFullYear().toString();
-    if (!yearCounters[year]) {
-      yearCounters[year] = 0;
+    let invoiceString = '';
+    if (order.notes) {
+      const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+      if (match && match[1]) {
+        invoiceString = match[1];
+      }
     }
-    yearCounters[year]++;
+    
+    // Fallback if not found in notes (should not happen with new backfill)
+    if (!invoiceString) {
+      invoiceString = `INV-????-${order.id.split('-')[0].toUpperCase()}`;
+    }
+
     return {
       ...order,
-      invoice_number: yearCounters[year],
-      invoice_year: year
+      invoiceString
     };
   });
 
@@ -47,7 +54,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
       return false;
     }
     
-    const invString = `INV-${order.invoice_year}-${order.invoice_number.toString().padStart(4, '0')}`;
+    const invString = order.invoiceString;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const matchInv = invString.toLowerCase().includes(q);
@@ -212,10 +219,9 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
               {displayOrders.length > 0 ? (
                 displayOrders.map((order: any, i) => {
                   const type = getBillType(order.notes);
-                  const invoiceString = `INV-${order.invoice_year}-${order.invoice_number.toString().padStart(4, '0')}`;
                   return (
                     <tr key={`${order.id}-${i}`} className="hover:bg-red-50/30 transition-colors">
-                      <td className="p-5 text-xs font-bold text-red-600">{invoiceString}</td>
+                      <td className="p-5 text-xs font-bold text-red-600">{order.invoiceString}</td>
                       <td className="p-5 text-xs font-bold text-gray-800">{order.customer_name || 'Walk-in Customer'}</td>
                       <td className="p-5 text-xs font-semibold text-gray-600">{order.customer_phone || '-'}</td>
                       <td className="p-5">

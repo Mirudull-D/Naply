@@ -189,6 +189,20 @@ export async function addOrderToDB(order: any) {
     finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
   }
 
+  try {
+    const currentYear = new Date().getFullYear();
+    const startOfYear = new Date(currentYear, 0, 1).toISOString();
+    const [{ count: posCount }, { count: inqCount }] = await Promise.all([
+      supabaseAdmin.from('orders').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed'),
+      supabaseAdmin.from('inquiries').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed')
+    ]);
+    const totalCount = (posCount || 0) + (inqCount || 0);
+    const invId = `INV-${currentYear}-${(totalCount + 1).toString().padStart(4, '0')}`;
+    finalNotes = finalNotes ? `${finalNotes}\nINVOICE_ID: ${invId}` : `INVOICE_ID: ${invId}`;
+  } catch (err) {
+    console.error("Failed to generate INVOICE_ID", err);
+  }
+
   const { data: newOrder, error: orderError } = await supabaseAdmin
     .from('orders')
     .insert({
@@ -243,6 +257,20 @@ export async function addInquiryToDB(order: any) {
       .map((item: any) => `${item.productName || item.name || 'Custom Product'} (Qty: ${item.quantity}) [Custom Size: ${item.dimensions || 'As requested'}]`)
       .join(", ");
     finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
+  }
+
+  try {
+    const currentYear = new Date().getFullYear();
+    const startOfYear = new Date(currentYear, 0, 1).toISOString();
+    const [{ count: posCount }, { count: inqCount }] = await Promise.all([
+      supabaseAdmin.from('orders').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed'),
+      supabaseAdmin.from('inquiries').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed')
+    ]);
+    const totalCount = (posCount || 0) + (inqCount || 0);
+    const invId = `INV-${currentYear}-${(totalCount + 1).toString().padStart(4, '0')}`;
+    finalNotes = finalNotes ? `${finalNotes}\nINVOICE_ID: ${invId}` : `INVOICE_ID: ${invId}`;
+  } catch (err) {
+    console.error("Failed to generate INVOICE_ID", err);
   }
 
   const { data: inquiry, error: inquiryError } = await supabaseAdmin

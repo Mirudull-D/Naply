@@ -138,6 +138,8 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     let todayItemsSold = 0;
     let todayOfflineBillsCount = 0;
     let todayOnlineBillsCount = 0;
+    let todayOfflineRevenue = 0;
+    let todayOnlineRevenue = 0;
     const todayTransactions: any[] = [];
     const todayProductRevenue: Record<string, { revenue: number, qty: number }> = {};
 
@@ -152,8 +154,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
         const notes = order.notes || '';
         if (notes.includes('OFFLINE') || notes.includes('MANUAL')) {
           todayOfflineBillsCount++;
+          todayOfflineRevenue += amt;
         } else {
           todayOnlineBillsCount++;
+          todayOnlineRevenue += amt;
         }
 
         const items = order.order_items || order.inquiry_items || [];
@@ -182,10 +186,12 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
       .slice(0, 3);
     const maxTodayItemRev = todayTopItems.length > 0 ? todayTopItems[0].revenue : 1;
 
-    return { todayRevenue, todayBills, todayItemsSold, todayOfflineBillsCount, todayOnlineBillsCount, todayTransactions, todayAvgOrder, todayTopItems, maxTodayItemRev };
+    const todayTopProduct = todayTopItems.length > 0 ? todayTopItems[0].name : 'N/A';
+
+    return { todayRevenue, todayBills, todayItemsSold, todayOfflineBillsCount, todayOnlineBillsCount, todayOfflineRevenue, todayOnlineRevenue, todayTransactions, todayAvgOrder, todayTopItems, maxTodayItemRev, todayTopProduct };
   }, [validInitialInquiries, isToday]);
 
-  const { todayRevenue, todayBills, todayItemsSold, todayOfflineBillsCount, todayOnlineBillsCount, todayTransactions, todayAvgOrder, todayTopItems, maxTodayItemRev } = todayStats;
+  const { todayRevenue, todayBills, todayItemsSold, todayOfflineBillsCount, todayOnlineBillsCount, todayOfflineRevenue, todayOnlineRevenue, todayTransactions, todayAvgOrder, todayTopItems, maxTodayItemRev, todayTopProduct } = todayStats;
 
   const trendStats = useMemo(() => {
     const yearData = [
@@ -662,7 +668,6 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                     )}
                   </div>
                 </div>
-
               </div>
             </div>
           </>
@@ -757,9 +762,13 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
               </div>
             </div>
 
-            {/* Today's Transactions Table */}
-            <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm w-full mb-6">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            {/* Main Content Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              
+              {/* Left Column (Table) */}
+              <div className="lg:col-span-2">
+                <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm h-full flex flex-col">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                 <h2 className="text-sm font-bold text-slate-900 uppercase tracking-widest">TODAY'S TRANSACTIONS</h2>
                 <div className="relative w-full sm:w-64">
                   <input 
@@ -790,7 +799,14 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                         const source = (tx.notes || '').toUpperCase().includes('OFFLINE') || (tx.notes || '').toUpperCase().includes('MANUAL') ? 'OFFLINE' : 'ONLINE';
                         const items = tx.order_items || tx.inquiry_items || [];
                         const totalItems = items.reduce((acc: number, curr: any) => acc + (curr.quantity || 1), 0);
-                        const invId = tx.id ? tx.id.split('-')[0].toUpperCase() : `INV-${Math.floor(Math.random() * 10000)}`;
+                        
+                        let invId = '';
+                        if (tx.notes) {
+                          const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+                          if (match && match[1]) invId = match[1];
+                        }
+                        if (!invId) invId = `INV-????-${tx.id.split('-')[0].toUpperCase()}`;
+
 
                         return (
                           <tr key={idx} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
@@ -817,10 +833,13 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                 </table>
               </div>
             </div>
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm h-auto min-h-[190px]">
-                <h2 className="text-sm font-bold text-slate-700 mb-6">Today's Channel Split</h2>
+          {/* Right Column */}
+          <div className="lg:col-span-1 space-y-6">
+            
+            <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+              <h2 className="text-sm font-bold text-slate-700 mb-6 uppercase tracking-widest">Today's Channel Split</h2>
                 {todayOfflineBillsCount > 0 || todayOnlineBillsCount > 0 ? (
                   <div className="space-y-5">
                     <div>
@@ -855,8 +874,8 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                 )}
               </div>
 
-              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm h-auto min-h-[190px]">
-                <h2 className="text-sm font-bold text-slate-700 mb-6">Today's Top Items</h2>
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+                <h2 className="text-sm font-bold text-slate-700 mb-6 uppercase tracking-widest">Today's Top Items</h2>
                 {todayTopItems.length > 0 ? (
                   <div className="space-y-4">
                     {todayTopItems.map((item, idx) => (
@@ -882,8 +901,9 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                       <p className="text-sm font-medium text-slate-600">No items sold today.</p>
                     </div>
                   )}
-                </div>
+              </div>
             </div>
+          </div>
           </>
         )}
 
