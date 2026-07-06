@@ -447,6 +447,73 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* ────────────────── LOCATION MAP ────────────────── */}
+      <section className="py-16 md:py-24 bg-gray-50 border-t border-gray-100">
+        <div className="container-main">
+          <SectionHeading
+            eyebrow="Visit Us"
+            title="Our Store Location"
+            sub="Come experience our premium mattresses in person"
+          />
+          <FadeCard delay={0.1}>
+            <div className="relative w-full h-[400px] md:h-[500px] rounded-3xl overflow-hidden shadow-lg group cursor-pointer border border-gray-200 mt-12">
+              <iframe
+                src="https://maps.google.com/maps?width=100%25&amp;height=600&amp;hl=en&amp;q=1%20A,%20Madhavaram%20High%20Rd,%20next%20to%20SBI%20Bank,%20KKR%20Nagar,%20KKR%20Garden,%20Madhavaram,%20Chennai,%20Tamil%20Nadu%20600060+(Palani%20Bed%20House)&amp;t=&amp;z=15&amp;ie=UTF8&amp;iwloc=B&amp;output=embed"
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                allowFullScreen={false}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="absolute inset-0 pointer-events-none grayscale-[30%] opacity-90"
+              ></iframe>
+              <a
+                href="https://maps.google.com/?q=1+A,+Madhavaram+High+Rd,+next+to+SBI+Bank,+KKR+Nagar,+KKR+Garden,+Madhavaram,+Chennai,+Tamil+Nadu+600060"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute inset-0 bg-black/10 group-hover:bg-black/40 transition-colors duration-500 flex items-center justify-center z-10"
+              >
+                <div className="bg-white px-8 py-4 rounded-full font-bold text-gray-900 shadow-2xl transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 flex items-center gap-2">
+                  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  Get Location
+                </div>
+              </a>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-start gap-4">
+                <div className="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center shrink-0">
+                  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                </div>
+                <div>
+                  <h4 className="font-bold text-gray-900 mb-1">Address</h4>
+                  <p className="text-sm text-gray-600 leading-relaxed">1 A, Madhavaram High Rd, next to SBI Bank, KKR Nagar, KKR Garden, Madhavaram, Chennai, Greater Chennai, Tamil Nadu 600060</p>
+                </div>
+              </div>
+              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-start gap-4">
+                <div className="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center shrink-0">
+                  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </div>
+                <div>
+                  <h4 className="font-bold text-gray-900 mb-1">Business Hours</h4>
+                  <p className="text-sm text-gray-600 leading-relaxed">Monday – Sunday<br/>10:00 AM – 9:00 PM</p>
+                </div>
+              </div>
+              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-start gap-4">
+                <div className="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center shrink-0">
+                  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                </div>
+                <div>
+                  <h4 className="font-bold text-gray-900 mb-1">Phone</h4>
+                  <a href="tel:8610710434" className="text-sm text-primary font-medium hover:underline block">086107 10434</a>
+                  <a href="tel:7200377455" className="text-sm text-primary font-medium hover:underline block mt-1">072003 77455</a>
+                </div>
+              </div>
+            </div>
+          </FadeCard>
+        </div>
+      </section>
+
       {/* ────────────────── TESTIMONIALS ────────────────── */}
       {testimonials.length > 0 && (
         <section className="py-16 md:py-24 overflow-hidden">
@@ -546,6 +613,25 @@ export default async function Home() {
                   />
                 </svg>
                 Call 86107 10434
+              </a>
+              <a
+                href="tel:7200377455"
+                className="inline-flex items-center justify-center gap-3 bg-primary text-white px-10 py-5 rounded-full font-bold text-lg hover:bg-primary-dark transition-all hover:scale-105 shadow-[0_0_40px_rgba(218,33,40,0.4)] hover:shadow-[0_0_60px_rgba(218,33,40,0.6)]"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                  />
+                </svg>
+                Call 72003 77455
               </a>
               <Link
                 href="/contact"

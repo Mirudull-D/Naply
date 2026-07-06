@@ -225,9 +225,22 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
                           {type}
                         </span>
                       </td>
-                      <td className="p-5 text-xs font-semibold text-gray-400">{order.coupon_id || '—'}</td>
+                      <td className="p-5 text-xs font-semibold text-gray-400">
+                        {(() => {
+                          if (!order.coupon_id) return '—';
+                          if (!order.notes) return order.coupon_id;
+                          const match = order.notes.match(/(?:Coupon:|Coupon Applied:\*?)\s*([A-Za-z0-9_-]+)/i);
+                          return match && match[1] ? match[1] : order.coupon_id;
+                        })()}
+                      </td>
                       <td className="p-5 text-xs font-semibold text-gray-400">{order.discount_amount ? `₹${order.discount_amount}` : '—'}</td>
-                      <td className="p-5 text-xs font-semibold text-gray-400">—</td>
+                      <td className="p-5 text-xs font-semibold text-gray-400">
+                        {(() => {
+                          if (!order.notes) return '—';
+                          const match = order.notes.match(/Delivery:\s*₹([\d,]+)/);
+                          return match && match[1] ? `₹${match[1]}` : '—';
+                        })()}
+                      </td>
                       <td className="p-5 text-xs font-bold text-gray-800">₹{(order.total_amount || 0).toLocaleString('en-IN')}</td>
                       <td className="p-5 text-xs font-semibold text-gray-500 whitespace-nowrap">{formatDate(order.created_at)}</td>
                       <td className="p-5 text-center">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell
@@ -38,23 +38,8 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     return initialInquiries.filter(order => order.status?.toLowerCase() === 'completed');
   }, [initialInquiries]);
 
-  // Fallback "Today" logic for demonstration if no actual sales occurred today.
-  let simulatedToday = now;
-  const hasRealOrdersToday = validInitialInquiries.some(order => {
-    if (!order.created_at) return false;
-    const d = new Date(order.created_at);
-    return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  });
-
-  if (!hasRealOrdersToday && validInitialInquiries.length > 0) {
-    const sorted = [...validInitialInquiries].filter(o => o.created_at).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    if (sorted.length > 0) {
-      simulatedToday = new Date(sorted[0].created_at);
-    }
-  }
-
-  const isToday = (d: Date) => !isNaN(d.getTime()) && d.getDate() === simulatedToday.getDate() && d.getMonth() === simulatedToday.getMonth() && d.getFullYear() === simulatedToday.getFullYear();
-  const isThisMonth = (d: Date) => !isNaN(d.getTime()) && d.getMonth() === simulatedToday.getMonth() && d.getFullYear() === simulatedToday.getFullYear();
+  const isToday = useCallback((d: Date) => !isNaN(d.getTime()) && d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(), [now.getDate(), now.getMonth(), now.getFullYear()]);
+  const isThisMonth = useCallback((d: Date) => !isNaN(d.getTime()) && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(), [now.getMonth(), now.getFullYear()]);
 
   const filteredInquiries = useMemo(() => {
     return validInitialInquiries.filter(order => {
@@ -80,159 +65,169 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   }, [initialInquiries, period, customFrom, customTo]);
 
   // Aggregate Stats
-  let totalRevenue = 0;
-  let completedBills = 0;
-  let offlineBills = 0;
-  let onlineBills = 0;
-  let offlineBillsCount = 0;
-  let onlineBillsCount = 0;
-  let totalItemsSold = 0;
-  
-  const productRevenue: Record<string, { revenue: number, qty: number }> = {};
+  const stats = useMemo(() => {
+    let totalRevenue = 0;
+    let completedBills = 0;
+    let offlineBills = 0;
+    let onlineBills = 0;
+    let offlineBillsCount = 0;
+    let onlineBillsCount = 0;
+    let totalItemsSold = 0;
+    const productRevenue: Record<string, { revenue: number, qty: number }> = {};
 
-  // Data for Today's Sales
-  let todayRevenue = 0;
-  let todayBills = 0;
-  let todayItemsSold = 0;
-  let todayOfflineBillsCount = 0;
-  let todayOnlineBillsCount = 0;
-  const todayTransactions: any[] = [];
-  const todayProductRevenue: Record<string, { revenue: number, qty: number }> = {};
-
-  filteredInquiries.forEach(order => {
-    const amt = order.total_amount || 0;
-    totalRevenue += amt;
-    completedBills++;
-    
-    const notes = order.notes || '';
-    if (notes.includes('OFFLINE') || notes.includes('MANUAL')) {
-      offlineBills += amt;
-      offlineBillsCount++;
-    } else {
-      onlineBills += amt;
-      onlineBillsCount++;
-    }
-
-    const items = order.order_items || order.inquiry_items || [];
-    if (items && Array.isArray(items)) {
-       items.forEach((item: any) => {
-         const qty = item.quantity || 1;
-         const price = item.unit_price || item.price || 0;
-         const itemRev = qty * price;
-         totalItemsSold += qty;
-         
-         let productName = 'Unknown Product';
-         if (item.variant?.mattress?.name) productName = item.variant.mattress.name;
-         else if (item.product_name) productName = item.product_name;
-         
-         if (!productRevenue[productName]) productRevenue[productName] = { revenue: 0, qty: 0 };
-         productRevenue[productName].revenue += itemRev;
-         productRevenue[productName].qty += qty;
-       });
-    }
-  });
-
-  // (validInitialInquiries is already computed at the top)
-
-  validInitialInquiries.forEach(order => {
-    const d = new Date(order.created_at);
-    if (isToday(d)) {
-      todayTransactions.push(order);
+    filteredInquiries.forEach(order => {
       const amt = order.total_amount || 0;
-      todayRevenue += amt;
-      todayBills++;
+      totalRevenue += amt;
+      completedBills++;
       
       const notes = order.notes || '';
       if (notes.includes('OFFLINE') || notes.includes('MANUAL')) {
-        todayOfflineBillsCount++;
+        offlineBills += amt;
+        offlineBillsCount++;
       } else {
-        todayOnlineBillsCount++;
+        onlineBills += amt;
+        onlineBillsCount++;
       }
 
       const items = order.order_items || order.inquiry_items || [];
-      items.forEach((item: any) => { 
-        const qty = item.quantity || 1;
-        const price = item.unit_price || item.price || 0;
-        const itemRev = qty * price;
-        todayItemsSold += qty;
+      if (items && Array.isArray(items)) {
+         items.forEach((item: any) => {
+           const qty = item.quantity || 1;
+           const price = item.unit_price || item.price || 0;
+           const itemRev = qty * price;
+           totalItemsSold += qty;
+           
+           let productName = 'Unknown Product';
+           if (item.variant?.mattress?.name) productName = item.variant.mattress.name;
+           else if (item.product_name) productName = item.product_name;
+           
+           if (!productRevenue[productName]) productRevenue[productName] = { revenue: 0, qty: 0 };
+           productRevenue[productName].revenue += itemRev;
+           productRevenue[productName].qty += qty;
+         });
+      }
+    });
+
+    const avgOrderValue = completedBills > 0 ? Math.round(totalRevenue / completedBills) : 0;
+
+    let topProduct = 'None';
+    let maxQty = 0;
+    Object.keys(productRevenue).forEach(k => {
+      if (productRevenue[k].qty > maxQty) {
+        maxQty = productRevenue[k].qty;
+        topProduct = k; 
+      }
+    });
+
+    const topItems = Object.keys(productRevenue)
+      .map(k => ({ name: k, ...productRevenue[k] }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 5);
+
+    const maxItemRev = topItems.length > 0 ? topItems[0].revenue : 1;
+
+    return { totalRevenue, completedBills, offlineBills, onlineBills, offlineBillsCount, onlineBillsCount, totalItemsSold, avgOrderValue, topProduct, topItems, maxItemRev };
+  }, [filteredInquiries]);
+
+  const { totalRevenue, completedBills, offlineBills, onlineBills, offlineBillsCount, onlineBillsCount, totalItemsSold, avgOrderValue, topProduct, topItems, maxItemRev } = stats;
+
+
+  const todayStats = useMemo(() => {
+    let todayRevenue = 0;
+    let todayBills = 0;
+    let todayItemsSold = 0;
+    let todayOfflineBillsCount = 0;
+    let todayOnlineBillsCount = 0;
+    const todayTransactions: any[] = [];
+    const todayProductRevenue: Record<string, { revenue: number, qty: number }> = {};
+
+    validInitialInquiries.forEach(order => {
+      const d = new Date(order.created_at);
+      if (isToday(d)) {
+        todayTransactions.push(order);
+        const amt = order.total_amount || 0;
+        todayRevenue += amt;
+        todayBills++;
         
-        let productName = 'Unknown Product';
-        if (item.variant?.mattress?.name) productName = item.variant.mattress.name;
-        else if (item.product_name) productName = item.product_name;
+        const notes = order.notes || '';
+        if (notes.includes('OFFLINE') || notes.includes('MANUAL')) {
+          todayOfflineBillsCount++;
+        } else {
+          todayOnlineBillsCount++;
+        }
 
-        if (!todayProductRevenue[productName]) todayProductRevenue[productName] = { revenue: 0, qty: 0 };
-        todayProductRevenue[productName].revenue += itemRev;
-        todayProductRevenue[productName].qty += qty;
-      });
-    }
-  });
+        const items = order.order_items || order.inquiry_items || [];
+        items.forEach((item: any) => { 
+          const qty = item.quantity || 1;
+          const price = item.unit_price || item.price || 0;
+          const itemRev = qty * price;
+          todayItemsSold += qty;
+          
+          let productName = 'Unknown Product';
+          if (item.variant?.mattress?.name) productName = item.variant.mattress.name;
+          else if (item.product_name) productName = item.product_name;
 
-  const todayTopItems = Object.keys(todayProductRevenue)
-    .map(k => ({ name: k, ...todayProductRevenue[k] }))
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 3);
-  const maxTodayItemRev = todayTopItems.length > 0 ? todayTopItems[0].revenue : 1;
-
-  const avgOrderValue = completedBills > 0 ? Math.round(totalRevenue / completedBills) : 0;
-  const todayAvgOrder = todayBills > 0 ? Math.round(todayRevenue / todayBills) : 0;
-
-  // Top Product Calculation
-  let topProduct = 'None';
-  let maxQty = 0;
-  Object.keys(productRevenue).forEach(k => {
-    if (productRevenue[k].qty > maxQty) {
-      maxQty = productRevenue[k].qty;
-      topProduct = k; 
-    }
-  });
-
-  // Chart Data Calculations
-  // 1. Year Trend
-  const yearData = [
-    { name: 'JAN', value: 0 }, { name: 'FEB', value: 0 }, { name: 'MAR', value: 0 },
-    { name: 'APR', value: 0 }, { name: 'MAY', value: 0 }, { name: 'JUN', value: 0 },
-    { name: 'JUL', value: 0 }, { name: 'AUG', value: 0 }, { name: 'SEP', value: 0 },
-    { name: 'OCT', value: 0 }, { name: 'NOV', value: 0 }, { name: 'DEC', value: 0 }
-  ];
-  validInitialInquiries.forEach(order => {
-    const d = new Date(order.created_at);
-    if (d.getFullYear() === now.getFullYear()) {
-      const m = d.getMonth();
-      if (!isNaN(m) && yearData[m]) {
-        yearData[m].value += order.total_amount || 0;
+          if (!todayProductRevenue[productName]) todayProductRevenue[productName] = { revenue: 0, qty: 0 };
+          todayProductRevenue[productName].revenue += itemRev;
+          todayProductRevenue[productName].qty += qty;
+        });
       }
-    }
-  });
+    });
 
-  // 2. Week Trend
-  const weekData = [
-    { name: 'MON', value: 0, fill: '#e5e5e5' }, { name: 'TUE', value: 0, fill: '#e5e5e5' }, { name: 'WED', value: 0, fill: '#dc2626' },
-    { name: 'THU', value: 0, fill: '#e5e5e5' }, { name: 'FRI', value: 0, fill: '#e5e5e5' }, { name: 'SAT', value: 0, fill: '#e5e5e5' },
-    { name: 'SUN', value: 0, fill: '#e5e5e5' }
-  ];
-  validInitialInquiries.forEach(order => {
-    const d = new Date(order.created_at);
-    if (d.getFullYear() === now.getFullYear() && getWeekNumber(d) === currentWeek) {
-      const dayIndex = d.getDay();
-      const map = [6, 0, 1, 2, 3, 4, 5]; // 0=SUN->6, 1=MON->0
-      const targetIdx = map[dayIndex];
-      if (weekData[targetIdx]) {
-        weekData[targetIdx].value += order.total_amount || 0;
-        weekData[targetIdx].fill = '#dc2626'; // active color
+    const todayAvgOrder = todayBills > 0 ? Math.round(todayRevenue / todayBills) : 0;
+
+    const todayTopItems = Object.keys(todayProductRevenue)
+      .map(k => ({ name: k, ...todayProductRevenue[k] }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 3);
+    const maxTodayItemRev = todayTopItems.length > 0 ? todayTopItems[0].revenue : 1;
+
+    return { todayRevenue, todayBills, todayItemsSold, todayOfflineBillsCount, todayOnlineBillsCount, todayTransactions, todayAvgOrder, todayTopItems, maxTodayItemRev };
+  }, [validInitialInquiries, isToday]);
+
+  const { todayRevenue, todayBills, todayItemsSold, todayOfflineBillsCount, todayOnlineBillsCount, todayTransactions, todayAvgOrder, todayTopItems, maxTodayItemRev } = todayStats;
+
+  const trendStats = useMemo(() => {
+    const yearData = [
+      { name: 'JAN', value: 0 }, { name: 'FEB', value: 0 }, { name: 'MAR', value: 0 },
+      { name: 'APR', value: 0 }, { name: 'MAY', value: 0 }, { name: 'JUN', value: 0 },
+      { name: 'JUL', value: 0 }, { name: 'AUG', value: 0 }, { name: 'SEP', value: 0 },
+      { name: 'OCT', value: 0 }, { name: 'NOV', value: 0 }, { name: 'DEC', value: 0 }
+    ];
+    
+    const weekData = [
+      { name: 'MON', value: 0, fill: '#e5e5e5' }, { name: 'TUE', value: 0, fill: '#e5e5e5' }, { name: 'WED', value: 0, fill: '#dc2626' },
+      { name: 'THU', value: 0, fill: '#e5e5e5' }, { name: 'FRI', value: 0, fill: '#e5e5e5' }, { name: 'SAT', value: 0, fill: '#e5e5e5' },
+      { name: 'SUN', value: 0, fill: '#e5e5e5' }
+    ];
+
+    validInitialInquiries.forEach(order => {
+      const d = new Date(order.created_at);
+      if (d.getFullYear() === now.getFullYear()) {
+        const m = d.getMonth();
+        if (!isNaN(m) && yearData[m]) {
+          yearData[m].value += order.total_amount || 0;
+        }
+
+        if (getWeekNumber(d) === currentWeek) {
+          const dayIndex = d.getDay();
+          const map = [6, 0, 1, 2, 3, 4, 5]; // 0=SUN->6, 1=MON->0
+          const targetIdx = map[dayIndex];
+          if (weekData[targetIdx]) {
+            weekData[targetIdx].value += order.total_amount || 0;
+            weekData[targetIdx].fill = '#dc2626'; // active color
+          }
+        }
       }
-    }
-  });
+    });
 
-  const yearlyTotalRevenue = yearData.reduce((acc, curr) => acc + curr.value, 0);
-  const weeklyTotalRevenue = weekData.reduce((acc, curr) => acc + curr.value, 0);
+    const yearlyTotalRevenue = yearData.reduce((acc, curr) => acc + curr.value, 0);
+    const weeklyTotalRevenue = weekData.reduce((acc, curr) => acc + curr.value, 0);
 
-  // 3. Top Items by Revenue
-  const topItems = Object.keys(productRevenue)
-    .map(k => ({ name: k, ...productRevenue[k] }))
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 5);
+    return { yearData, weekData, yearlyTotalRevenue, weeklyTotalRevenue };
+  }, [validInitialInquiries, now.getFullYear(), currentWeek]);
 
-  const maxItemRev = topItems.length > 0 ? topItems[0].revenue : 1;
+  const { yearData, weekData, yearlyTotalRevenue, weeklyTotalRevenue } = trendStats;
 
   // Mock Coupons Data to match image exactly
   const mockCoupons = [
@@ -762,97 +757,120 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-100 shadow-sm min-h-[400px]">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-                  <h2 className="text-sm font-bold text-slate-700">Today's Transactions</h2>
-                  <div className="relative w-full sm:w-64">
-                    <input 
-                      type="text" 
-                      placeholder="Search contact/invoice..." 
-                      value={todaySearch}
-                      onChange={e => setTodaySearch(e.target.value)}
-                      className="pl-8 pr-4 py-1.5 border border-slate-200 rounded-lg text-xs w-full outline-none focus:border-slate-400" 
-                    />
-                    <svg className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                  </div>
-                </div>
-                <div className="overflow-x-auto h-[300px] overflow-y-auto pr-2 mt-4">
-                  {filteredTodayTransactions.length > 0 ? (
-                    <div className="space-y-3">
-                      {filteredTodayTransactions.map((tx, idx) => (
-                         <div key={idx} className="flex justify-between items-center p-4 bg-slate-50 border border-slate-100 rounded-xl hover:border-slate-200 transition-colors">
-                            <div>
-                              <p className="text-sm font-bold text-slate-800">{tx.customer_name || 'Unknown'}</p>
-                              <p className="text-xs text-slate-500 mt-1 font-medium">{new Date(tx.created_at).toLocaleTimeString('en-IN', {hour: '2-digit', minute:'2-digit'})} • <span className="text-emerald-600 font-bold">Completed</span></p>
-                            </div>
-                            <span className="text-base font-black text-slate-900">₹{(tx.total_amount || 0).toLocaleString('en-IN')}</span>
-                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-sm font-medium text-slate-600">
-                        {todaySearch ? 'No matching transactions found.' : 'No orders placed today.'}
-                      </p>
-                    </div>
-                  )}
+            {/* Today's Transactions Table */}
+            <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm w-full mb-6">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <h2 className="text-sm font-bold text-slate-900 uppercase tracking-widest">TODAY'S TRANSACTIONS</h2>
+                <div className="relative w-full sm:w-64">
+                  <input 
+                    type="text" 
+                    placeholder="Search contact no..." 
+                    value={todaySearch}
+                    onChange={e => setTodaySearch(e.target.value)}
+                    className="pl-8 pr-4 py-2 border border-slate-200 rounded-full text-xs w-full outline-none focus:border-slate-400 bg-slate-50" 
+                  />
+                  <svg className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                 </div>
               </div>
 
-              <div className="space-y-6">
-                <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm h-auto min-h-[190px]">
-                  <h2 className="text-sm font-bold text-slate-700 mb-6">Today's Channel Split</h2>
-                  {todayOfflineBillsCount > 0 || todayOnlineBillsCount > 0 ? (
-                    <div className="space-y-5">
-                      <div>
-                        <div className="flex justify-between items-center mb-2">
-                          <span className="text-[10px] font-bold text-[#dc2626] uppercase tracking-widest">OFFLINE</span>
-                          <span className="text-sm font-black text-slate-900">{todayOfflineBillsCount}</span>
-                        </div>
-                        <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                          <div 
-                            className="bg-[#dc2626] h-2.5 rounded-full transition-all duration-500" 
-                            style={{ width: `${todayOfflineBillsCount + todayOnlineBillsCount > 0 ? (todayOfflineBillsCount / (todayOfflineBillsCount + todayOnlineBillsCount)) * 100 : 0}%` }}
-                          ></div>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex justify-between items-center mb-2">
-                          <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">ONLINE</span>
-                          <span className="text-sm font-black text-slate-900">{todayOnlineBillsCount}</span>
-                        </div>
-                        <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                          <div 
-                            className="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" 
-                            style={{ width: `${todayOfflineBillsCount + todayOnlineBillsCount > 0 ? (todayOnlineBillsCount / (todayOfflineBillsCount + todayOnlineBillsCount)) * 100 : 0}%` }}
-                          ></div>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-center h-[80px]">
-                      <p className="text-sm font-medium text-slate-600">No sales today.</p>
-                    </div>
-                  )}
-                </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[800px]">
+                  <thead>
+                    <tr className="bg-slate-50 border-y border-slate-100">
+                      <th className="py-3 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Invoice ID</th>
+                      <th className="py-3 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Customer No</th>
+                      <th className="py-3 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">Source</th>
+                      <th className="py-3 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">Items</th>
+                      <th className="py-3 px-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest text-right">Grand Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredTodayTransactions.length > 0 ? (
+                      filteredTodayTransactions.map((tx, idx) => {
+                        const source = (tx.notes || '').toUpperCase().includes('OFFLINE') || (tx.notes || '').toUpperCase().includes('MANUAL') ? 'OFFLINE' : 'ONLINE';
+                        const items = tx.order_items || tx.inquiry_items || [];
+                        const totalItems = items.reduce((acc: number, curr: any) => acc + (curr.quantity || 1), 0);
+                        const invId = tx.id ? tx.id.split('-')[0].toUpperCase() : `INV-${Math.floor(Math.random() * 10000)}`;
 
-                <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm h-auto min-h-[190px]">
-                  <h2 className="text-sm font-bold text-slate-700 mb-6">Today's Top Items</h2>
-                  {todayTopItems.length > 0 ? (
-                    <div className="space-y-4">
-                      {todayTopItems.map((item, idx) => (
-                        <div key={idx} className="relative">
-                          <div className="flex items-center gap-3 mb-1.5">
-                            <span className="text-xs font-bold text-slate-400 w-3">{idx + 1}</span>
-                            <span className="text-xs font-bold text-slate-700 flex-1 truncate">{item.name}</span>
-                            <div className="flex items-end gap-2">
-                              <span className="text-xs font-black text-[#dc2626]">₹{item.revenue.toLocaleString('en-IN')}</span>
-                              <span className="text-[9px] text-slate-400 w-6">{item.qty} pcs</span>
-                            </div>
+                        return (
+                          <tr key={idx} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                            <td className="py-4 px-4 text-xs font-bold text-slate-700">{invId}</td>
+                            <td className="py-4 px-4 text-xs text-slate-600 font-medium">{tx.customer_phone || 'N/A'}</td>
+                            <td className="py-4 px-4 text-xs font-bold text-center">
+                              <span className={`px-2 py-1 rounded text-[9px] uppercase tracking-wider ${source === 'ONLINE' ? 'bg-emerald-50 text-emerald-600' : 'bg-[#dc2626]/10 text-[#dc2626]'}`}>
+                                {source}
+                              </span>
+                            </td>
+                            <td className="py-4 px-4 text-xs text-slate-600 font-medium text-center">{totalItems}</td>
+                            <td className="py-4 px-4 text-sm font-black text-slate-900 text-right">₹{(tx.total_amount || 0).toLocaleString('en-IN')}</td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="py-12 text-center text-sm italic text-slate-400">
+                          {todaySearch ? 'No matching transactions found.' : 'No transactions found for today.'}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm h-auto min-h-[190px]">
+                <h2 className="text-sm font-bold text-slate-700 mb-6">Today's Channel Split</h2>
+                {todayOfflineBillsCount > 0 || todayOnlineBillsCount > 0 ? (
+                  <div className="space-y-5">
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-[10px] font-bold text-[#dc2626] uppercase tracking-widest">OFFLINE</span>
+                        <span className="text-sm font-black text-slate-900">{todayOfflineBillsCount}</span>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div 
+                          className="bg-[#dc2626] h-2.5 rounded-full transition-all duration-500" 
+                          style={{ width: `${todayOfflineBillsCount + todayOnlineBillsCount > 0 ? (todayOfflineBillsCount / (todayOfflineBillsCount + todayOnlineBillsCount)) * 100 : 0}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">ONLINE</span>
+                        <span className="text-sm font-black text-slate-900">{todayOnlineBillsCount}</span>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div 
+                          className="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" 
+                          style={{ width: `${todayOfflineBillsCount + todayOnlineBillsCount > 0 ? (todayOnlineBillsCount / (todayOfflineBillsCount + todayOnlineBillsCount)) * 100 : 0}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center h-[80px]">
+                    <p className="text-sm font-medium text-slate-600">No sales today.</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm h-auto min-h-[190px]">
+                <h2 className="text-sm font-bold text-slate-700 mb-6">Today's Top Items</h2>
+                {todayTopItems.length > 0 ? (
+                  <div className="space-y-4">
+                    {todayTopItems.map((item, idx) => (
+                      <div key={idx} className="relative">
+                        <div className="flex items-center gap-3 mb-1.5">
+                          <span className="text-xs font-bold text-slate-400 w-3">{idx + 1}</span>
+                          <span className="text-xs font-bold text-slate-700 flex-1 truncate">{item.name}</span>
+                          <div className="flex items-end gap-2">
+                            <span className="text-xs font-black text-[#dc2626]">₹{item.revenue.toLocaleString('en-IN')}</span>
+                            <span className="text-[9px] text-slate-400 w-6">{item.qty} pcs</span>
                           </div>
-                          <div className="w-full bg-transparent h-1.5 pl-6 pr-8">
-                            <div className="bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                        </div>
+                        <div className="w-full bg-transparent h-1.5 pl-6 pr-8">
+                          <div className="bg-slate-200 h-1.5 rounded-full overflow-hidden">
                               <div className="bg-[#dc2626] h-1.5 rounded-full" style={{ width: `${(item.revenue / maxTodayItemRev) * 100}%` }}></div>
                             </div>
                           </div>
@@ -865,7 +883,6 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                     </div>
                   )}
                 </div>
-              </div>
             </div>
           </>
         )}
