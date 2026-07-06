@@ -1,23 +1,24 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { navItems } from '@/lib/mock-data';
-import { useCart } from '@/context/CartContext';
-import { useWishlist } from '@/context/WishlistContext';
-import { useUserStore } from '@/store/userStore';
-import { supabase } from '@/lib/supabase/client';
-import { usePathname } from 'next/navigation';
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { navItems } from "@/lib/mock-data";
+import { useCart } from "@/context/CartContext";
+import { useWishlist } from "@/context/WishlistContext";
+import { useUserStore } from "@/store/userStore";
+import { supabase } from "@/lib/supabase/client";
+import { usePathname, useRouter } from "next/navigation";
 export default function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shopDropdown, setShopDropdown] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const { totalItems: cartTotal } = useCart();
   const { totalItems: wishlistTotal } = useWishlist();
   const { user, profile, clearUser } = useUserStore();
-  
+
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -30,9 +31,14 @@ export default function Header() {
     window.location.reload();
   };
 
-  const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Account';
+  const displayName =
+    profile?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.email?.split("@")[0] ||
+    "Account";
 
-  if (pathname && pathname.startsWith('/admin')) {
+  if (pathname && pathname.startsWith("/admin")) {
     return null;
   }
 
@@ -41,16 +47,64 @@ export default function Header() {
       <div className="bg-primary text-white text-xs md:text-sm">
         <div className="container-main flex items-center justify-between py-1.5 md:py-2">
           <div className="flex items-center gap-1 md:gap-2">
-            <svg className="w-3.5 h-3.5 md:w-4 md:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
-            <a href="tel:8601710434" className="font-semibold hover:text-primary-light transition-colors">86107 10434</a>
+            <svg
+              className="w-3.5 h-3.5 md:w-4 md:h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+              />
+            </svg>
+            <a
+              href="tel:8601710434"
+              className="font-semibold hover:text-green-400  transition-colors"
+            >
+              86107 10434
+            </a>
+            <span className="hidden md:inline px-1">|</span>
+            <a
+              href="tel:7200377455"
+              className="font-semibold hover:text-green-500 transition-colors"
+            >
+              72003 77455
+            </a>
           </div>
           <div className="hidden md:flex items-center gap-4">
             <span className="flex items-center gap-1">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
+                />
+              </svg>
               Immediate Delivery across Tamil Nadu
             </span>
             <span className="flex items-center gap-1">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                />
+              </svg>
               Genuine Kurl-on Products
             </span>
           </div>
@@ -60,7 +114,6 @@ export default function Header() {
       <nav className="w-full px-4 md:px-8 xl:px-12 relative">
         <div className="flex items-center justify-between h-16 md:h-20">
           <Link href="/" className="flex items-center gap-2">
-            
             <div className="flex flex-col items-start justify-center">
               <span className="font-playfair text-2xl md:text-3xl font-black text-primary-dark leading-none tracking-tight">
                 Palani
@@ -73,7 +126,9 @@ export default function Header() {
 
           <div className="hidden lg:flex items-center gap-8 absolute left-[47%] -translate-x-1/2">
             {navItems.map((item) => (
-              <div key={item.label} className="relative group"
+              <div
+                key={item.label}
+                className="relative group"
                 onMouseEnter={() => item.children && setShopDropdown(true)}
                 onMouseLeave={() => item.children && setShopDropdown(false)}
               >
@@ -81,14 +136,36 @@ export default function Header() {
                   href={item.href}
                   className="text-gray-700 hover:text-primary font-medium transition-colors py-2 flex items-center gap-1.5"
                 >
-                  {item.label === 'Inquiry' && (
-                    <svg className="w-4.5 h-4.5 text-gray-700 hover:text-primary transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  {item.label === "Inquiry" && (
+                    <svg
+                      className="w-4.5 h-4.5 text-gray-700 hover:text-primary transition-colors"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.8}
+                        d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                      />
                     </svg>
                   )}
                   <span>{item.label}</span>
                   {item.children && (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
                   )}
                 </Link>
                 {item.children && shopDropdown && (
@@ -111,12 +188,13 @@ export default function Header() {
           <div className="flex items-center gap-2 md:gap-3">
             {/* Animated Search Bar */}
             <div className="flex items-center relative">
-              <form 
-                className={`fixed left-4 right-4 top-20 md:absolute md:top-full md:right-0 md:left-auto mt-2 md:mt-6 bg-white p-1.5 md:p-2 rounded-2xl shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 md:origin-top-right z-50 ${searchOpen ? 'scale-100 opacity-100 md:w-[320px]' : 'scale-95 opacity-0 md:w-[320px] pointer-events-none'}`}
+              <form
+                className={`fixed left-4 right-4 top-20 md:absolute md:top-full md:right-0 md:left-auto mt-2 md:mt-6 bg-white p-1.5 md:p-2 rounded-2xl shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 md:origin-top-right z-50 ${searchOpen ? "scale-100 opacity-100 md:w-[320px]" : "scale-95 opacity-0 md:w-[320px] pointer-events-none"}`}
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (searchQuery.trim()) {
-                    window.location.href = `/products?search=${encodeURIComponent(searchQuery.trim())}`;
+                    router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+                    setSearchOpen(false);
                   }
                 }}
               >
@@ -128,8 +206,23 @@ export default function Header() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full bg-gray-50 text-xs md:text-sm text-gray-900 rounded-xl px-3 md:px-4 py-2.5 md:py-3 pr-8 md:pr-10 border border-transparent focus:border-red-200 focus:bg-white focus:ring-4 focus:ring-red-50 outline-none transition-all"
                   />
-                  <button type="submit" className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary transition-colors">
-                    <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                  <button
+                    type="submit"
+                    className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary transition-colors"
+                  >
+                    <svg
+                      className="w-4 h-4 md:w-5 md:h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                      />
+                    </svg>
                   </button>
                 </div>
               </form>
@@ -141,37 +234,85 @@ export default function Header() {
                     setSearchOpen(!searchOpen);
                   }
                 }}
-                className={`p-2 md:p-2.5 rounded-full transition-all duration-300 ${searchOpen ? 'bg-red-50 text-primary shadow-inner' : 'text-gray-700 hover:bg-gray-100 hover:scale-105'}`}
+                className={`p-2 md:p-2.5 rounded-full transition-all duration-300 ${searchOpen ? "bg-red-50 text-primary shadow-inner" : "text-gray-700 hover:bg-gray-100 hover:scale-105"}`}
                 aria-label="Search"
               >
-                <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                <svg
+                  className="w-5 h-5 md:w-6 md:h-6"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
               </button>
             </div>
-
-
 
             <Link
               href="/cart"
               className="relative p-2 hover:bg-gray-100 rounded-full transition-colors"
             >
-              <svg className="w-5 h-5 md:w-6 md:h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" /></svg>
+              <svg
+                className="w-5 h-5 md:w-6 md:h-6 text-gray-700"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"
+                />
+              </svg>
               {isClient && cartTotal > 0 && (
                 <span className="absolute -top-1 -right-1 bg-primary text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
-                  {cartTotal > 99 ? '99+' : cartTotal}
+                  {cartTotal > 99 ? "99+" : cartTotal}
                 </span>
               )}
             </Link>
             {isClient && user ? (
               <div className="hidden md:flex items-center gap-3">
-                <Link href="/user" className="flex items-center gap-2 px-3 py-1.5 hover:bg-primary-dark bg-primary text-white rounded-full transition-all shadow-sm border border-primary-light/30 group" title={`Go to Dashboard`}>
+                <Link
+                  href="/user"
+                  className="flex items-center gap-2 px-3 py-1.5 hover:bg-primary-dark bg-primary text-white rounded-full transition-all shadow-sm border border-primary-light/30 group"
+                  title={`Go to Dashboard`}
+                >
                   <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-primary overflow-hidden shadow-inner group-hover:scale-105 transition-transform">
-                    {user.user_metadata?.avatar_url || user.user_metadata?.picture ? (
-                      <img src={user.user_metadata.avatar_url || user.user_metadata.picture} alt="User" className="w-full h-full object-cover" />
+                    {user.user_metadata?.avatar_url ||
+                    user.user_metadata?.picture ? (
+                      <img
+                        src={
+                          user.user_metadata.avatar_url ||
+                          user.user_metadata.picture
+                        }
+                        alt="User"
+                        className="w-full h-full object-cover"
+                      />
                     ) : (
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                        />
+                      </svg>
                     )}
                   </div>
-                  <span className="text-sm font-bold truncate max-w-[120px] pr-1">Hi, {displayName.split(' ')[0]}</span>
+                  <span className="text-sm font-bold truncate max-w-[120px] pr-1">
+                    Hi, {displayName.split(" ")[0]}
+                  </span>
                 </Link>
               </div>
             ) : (
@@ -179,7 +320,19 @@ export default function Header() {
                 href="/login"
                 className="hidden md:inline-flex items-center gap-2 border-2 border-primary text-primary px-5 py-2 rounded-lg font-semibold hover:bg-primary hover:text-white transition-all text-sm"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                  />
+                </svg>
                 Login
               </Link>
             )}
@@ -188,11 +341,26 @@ export default function Header() {
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle menu"
             >
-              <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="w-6 h-6 text-gray-700"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 {mobileOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 6h16M4 12h16M4 18h16"
+                  />
                 )}
               </svg>
             </button>
@@ -208,9 +376,19 @@ export default function Header() {
                   className="py-3 px-2 text-gray-700 hover:text-primary font-medium border-b border-gray-100 flex items-center gap-2"
                   onClick={() => setMobileOpen(false)}
                 >
-                  {item.label === 'Inquiry' && (
-                    <svg className="w-4.5 h-4.5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  {item.label === "Inquiry" && (
+                    <svg
+                      className="w-4.5 h-4.5 text-gray-700"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.8}
+                        d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                      />
                     </svg>
                   )}
                   <span>{item.label}</span>
@@ -238,14 +416,41 @@ export default function Header() {
                   className="flex items-center justify-center gap-2 mt-4 bg-primary text-white px-5 py-2.5 rounded-lg font-semibold shadow-sm"
                   onClick={() => setMobileOpen(false)}
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                    />
+                  </svg>
                   My Profile
                 </Link>
                 <button
-                  onClick={() => { setMobileOpen(false); handleLogout(); }}
+                  onClick={() => {
+                    setMobileOpen(false);
+                    handleLogout();
+                  }}
                   className="w-full flex items-center justify-center gap-2 mt-2 border-2 border-gray-200 text-gray-700 hover:bg-gray-50 px-5 py-2.5 rounded-lg font-semibold"
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                    />
+                  </svg>
                   Logout
                 </button>
               </>
@@ -255,7 +460,19 @@ export default function Header() {
                 className="flex items-center justify-center gap-2 mt-4 border-2 border-primary text-primary px-5 py-2.5 rounded-lg font-semibold hover:bg-primary/5 transition-colors"
                 onClick={() => setMobileOpen(false)}
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" /></svg>
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"
+                  />
+                </svg>
                 Login
               </Link>
             )}
