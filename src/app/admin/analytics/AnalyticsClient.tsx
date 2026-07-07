@@ -80,7 +80,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     let offlineBillsCount = 0;
     let onlineBillsCount = 0;
     let totalItemsSold = 0;
-    const productRevenue: Record<string, { revenue: number, qty: number }> = {};
+    const productRevenue: Record<string, { revenue: number, qty: number, isCustom?: boolean }> = {};
 
     filteredInquiries.forEach(order => {
       const amt = order.total_amount || 0;
@@ -108,10 +108,44 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
            if (item.variant?.mattress?.name) productName = item.variant.mattress.name;
            else if (item.product_name) productName = item.product_name;
            
-           if (!productRevenue[productName]) productRevenue[productName] = { revenue: 0, qty: 0 };
+           if (!productRevenue[productName]) productRevenue[productName] = { revenue: 0, qty: 0, isCustom: false };
            productRevenue[productName].revenue += itemRev;
            productRevenue[productName].qty += qty;
          });
+      }
+
+      const customMatch = notes.match(/Custom Items:\s*(.*?)(?:\n|\||$)/i);
+      if (customMatch && customMatch[1]) {
+        const parts = customMatch[1].split(', ');
+        parts.forEach((part: string) => {
+           const nameMatch = part.match(/^(.*?)\s*\(Qty:/);
+           const qtyMatch = part.match(/\(Qty:\s*(\d+)\)/);
+           const priceMatch = part.match(/@\s*₹([\d,]+)/);
+           if (nameMatch) {
+             const cName = nameMatch[1].trim();
+             const cQty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
+             const itemRev = priceMatch ? parseInt(priceMatch[1].replace(/,/g, ''), 10) * cQty : (amt || 0);
+             totalItemsSold += cQty;
+             if (!productRevenue[cName]) productRevenue[cName] = { revenue: 0, qty: 0, isCustom: true };
+             productRevenue[cName].revenue += itemRev;
+             productRevenue[cName].qty += cQty;
+             productRevenue[cName].isCustom = true;
+           }
+        });
+      } else {
+        // Fallback for WhatsApp receipt format if Custom Items tag is missing
+        const itemRegex = /📦\s*\d+\.\s*(.*?)\n\s*•\s*Qty:\s*(\d+)\n\s*•\s*💲\s*₹([\d,]+)/g;
+        let match;
+        while ((match = itemRegex.exec(notes)) !== null) {
+          const cName = match[1].trim();
+          const cQty = parseInt(match[2], 10) || 1;
+          const itemRev = parseInt(match[3].replace(/,/g, ''), 10); // Note: whatsapp receipt already multiplies by qty? No, "₹${(item.price * item.quantity)}"
+          totalItemsSold += cQty;
+          if (!productRevenue[cName]) productRevenue[cName] = { revenue: 0, qty: 0, isCustom: true };
+          productRevenue[cName].revenue += itemRev;
+          productRevenue[cName].qty += cQty;
+          productRevenue[cName].isCustom = true;
+        }
       }
     });
 
@@ -140,7 +174,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     let todayOfflineRevenue = 0;
     let todayOnlineRevenue = 0;
     const todayTransactions: any[] = [];
-    const todayProductRevenue: Record<string, { revenue: number, qty: number }> = {};
+    const todayProductRevenue: Record<string, { revenue: number, qty: number, isCustom?: boolean }> = {};
 
     validInitialInquiries.forEach(order => {
       const d = new Date(order.created_at);
@@ -170,10 +204,43 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
           if (item.variant?.mattress?.name) productName = item.variant.mattress.name;
           else if (item.product_name) productName = item.product_name;
 
-          if (!todayProductRevenue[productName]) todayProductRevenue[productName] = { revenue: 0, qty: 0 };
+          if (!todayProductRevenue[productName]) todayProductRevenue[productName] = { revenue: 0, qty: 0, isCustom: false };
           todayProductRevenue[productName].revenue += itemRev;
           todayProductRevenue[productName].qty += qty;
         });
+
+        const customMatch = notes.match(/Custom Items:\s*(.*?)(?:\n|\||$)/i);
+        if (customMatch && customMatch[1]) {
+          const parts = customMatch[1].split(', ');
+          parts.forEach((part: string) => {
+             const nameMatch = part.match(/^(.*?)\s*\(Qty:/);
+             const qtyMatch = part.match(/\(Qty:\s*(\d+)\)/);
+             const priceMatch = part.match(/@\s*₹([\d,]+)/);
+             if (nameMatch) {
+               const cName = nameMatch[1].trim();
+               const cQty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
+               const itemRev = priceMatch ? parseInt(priceMatch[1].replace(/,/g, ''), 10) * cQty : (amt || 0);
+               todayItemsSold += cQty;
+               if (!todayProductRevenue[cName]) todayProductRevenue[cName] = { revenue: 0, qty: 0, isCustom: true };
+               todayProductRevenue[cName].revenue += itemRev;
+               todayProductRevenue[cName].qty += cQty;
+               todayProductRevenue[cName].isCustom = true;
+             }
+          });
+        } else {
+          const itemRegex = /📦\s*\d+\.\s*(.*?)\n\s*•\s*Qty:\s*(\d+)\n\s*•\s*💲\s*₹([\d,]+)/g;
+          let match;
+          while ((match = itemRegex.exec(notes)) !== null) {
+            const cName = match[1].trim();
+            const cQty = parseInt(match[2], 10) || 1;
+            const itemRev = parseInt(match[3].replace(/,/g, ''), 10);
+            todayItemsSold += cQty;
+            if (!todayProductRevenue[cName]) todayProductRevenue[cName] = { revenue: 0, qty: 0, isCustom: true };
+            todayProductRevenue[cName].revenue += itemRev;
+            todayProductRevenue[cName].qty += cQty;
+            todayProductRevenue[cName].isCustom = true;
+          }
+        }
       }
     });
 
@@ -684,10 +751,13 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                       <div key={idx} className="relative">
                         <div className="flex items-center gap-3 mb-1.5">
                           <span className="text-xs font-bold text-slate-400 w-3">{idx + 1}</span>
-                          <span className="text-xs font-bold text-slate-700 flex-1 truncate">{item.name}</span>
-                          <div className="flex items-end gap-2">
+                          <div className="flex-1 min-w-0">
+                            {item.isCustom && <div className="text-[9px] font-black text-[#dc2626] uppercase tracking-widest leading-none mb-0.5">CUSTOM</div>}
+                            <span className="text-xs font-bold text-slate-700 block truncate">{item.name}</span>
+                          </div>
+                          <div className="flex flex-col items-end justify-center">
                             <span className="text-xs font-black text-[#dc2626]">₹{item.revenue.toLocaleString('en-IN')}</span>
-                            <span className="text-[9px] text-slate-400 w-6">{item.qty} pcs</span>
+                            <span className="text-[9px] text-slate-400">{item.qty} pcs</span>
                           </div>
                         </div>
                         <div className="w-full bg-transparent h-1.5 pl-6 pr-8">
@@ -831,7 +901,24 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                       filteredTodayTransactions.map((tx, idx) => {
                         const source = (tx.notes || '').toUpperCase().includes('OFFLINE') || (tx.notes || '').toUpperCase().includes('MANUAL') ? 'OFFLINE' : 'ONLINE';
                         const items = tx.order_items || tx.inquiry_items || [];
-                        const totalItems = items.reduce((acc: number, curr: any) => acc + (curr.quantity || 1), 0);
+                        let totalItems = items.reduce((acc: number, curr: any) => acc + (curr.quantity || 1), 0);
+                        
+                        const customMatch = (tx.notes || '').match(/Custom Items:\s*(.*?)(?:\n|\||$)/i);
+                        if (customMatch && customMatch[1]) {
+                          const parts = customMatch[1].split(', ');
+                          parts.forEach((part: string) => {
+                             const qtyMatch = part.match(/\(Qty:\s*(\d+)\)/);
+                             if (qtyMatch) {
+                               totalItems += parseInt(qtyMatch[1], 10);
+                             }
+                          });
+                        } else {
+                          const itemRegex = /📦\s*\d+\.\s*(.*?)\n\s*•\s*Qty:\s*(\d+)/g;
+                          let match;
+                          while ((match = itemRegex.exec(tx.notes || '')) !== null) {
+                            totalItems += parseInt(match[2], 10) || 1;
+                          }
+                        }
                         
                         let invId = '';
                         if (tx.notes) {
@@ -915,10 +1002,13 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                       <div key={idx} className="relative">
                         <div className="flex items-center gap-3 mb-1.5">
                           <span className="text-xs font-bold text-slate-400 w-3">{idx + 1}</span>
-                          <span className="text-xs font-bold text-slate-700 flex-1 truncate">{item.name}</span>
-                          <div className="flex items-end gap-2">
+                          <div className="flex-1 min-w-0">
+                            {item.isCustom && <div className="text-[9px] font-black text-[#dc2626] uppercase tracking-widest leading-none mb-0.5">CUSTOM</div>}
+                            <span className="text-xs font-bold text-slate-700 block truncate">{item.name}</span>
+                          </div>
+                          <div className="flex flex-col items-end justify-center">
                             <span className="text-xs font-black text-[#dc2626]">₹{item.revenue.toLocaleString('en-IN')}</span>
-                            <span className="text-[9px] text-slate-400 w-6">{item.qty} pcs</span>
+                            <span className="text-[9px] text-slate-400">{item.qty} pcs</span>
                           </div>
                         </div>
                         <div className="w-full bg-transparent h-1.5 pl-6 pr-8">

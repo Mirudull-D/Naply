@@ -350,8 +350,9 @@ export default function BillingClient() {
       userId: null,
       status: 'Completed',
       notes: `${message}\nBILL TYPE: ${billingMode.toUpperCase()}`,
-      items: items.filter(i => i.variantId).map(i => ({
-        productId: i.variantId,
+      items: items.map(i => ({
+        productId: i.variantId || 'CUSTOM',
+        name: i.name,
         quantity: i.quantity,
         price: i.price
       }))
@@ -379,7 +380,7 @@ export default function BillingClient() {
   return (
     <div className="space-y-4 max-w-[1600px] mx-auto pb-8">
       {/* Title & Mode Switcher */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-3 border-b border-gray-150">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-3 border-b border-gray-200">
         <div className="flex items-center gap-3">
           <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2">
             <span className="w-1.5 h-6 bg-red-600 rounded-full inline-block shadow-[0_0_15px_rgba(220,38,38,0.5)]"></span>
@@ -389,7 +390,7 @@ export default function BillingClient() {
         </div>
         
         {/* Toggle Mode in Upper Right */}
-        <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-250/80 shadow-inner shrink-0">
+        <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-300/80 shadow-inner shrink-0">
           <button
             onClick={() => setBillingMode('offline')}
             className={`px-3 py-1.5 rounded-lg font-extrabold text-[10px] md:text-xs uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 ${
@@ -430,17 +431,17 @@ export default function BillingClient() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Customer Name</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Customer Name</label>
                 <input
                   type="text"
                   value={customerName}
                   onChange={e => setCustomerName(e.target.value)}
-                  className="w-full border-0 bg-gray-50/50 rounded-xl px-4 py-3.5 text-sm md:text-base focus:ring-2 focus:ring-red-500/20 focus:bg-white outline-none transition-all font-semibold"
+                  className="w-full border border-gray-300 bg-gray-50/50 rounded-xl px-4 py-3.5 text-sm md:text-base focus:ring-2 focus:ring-red-500/20 focus:bg-white outline-none transition-all font-semibold"
                   placeholder="Enter name"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider flex items-center justify-between">
+                <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider flex items-center justify-between">
                   <span>Mobile Number (WhatsApp)</span>
                   {phone && (
                     <span className={`text-[10px] font-extrabold tracking-normal normal-case px-1.5 py-0.5 rounded-full ${
@@ -460,7 +461,7 @@ export default function BillingClient() {
                         setPhone(val);
                       }
                     }}
-                    className={`w-full border-0 rounded-xl px-4 py-3.5 pr-10 text-sm md:text-base outline-none transition-all font-semibold ${
+                    className={`w-full border border-gray-300 rounded-xl px-4 py-3.5 pr-10 text-sm md:text-base outline-none transition-all font-semibold ${
                       isPhoneValid ? 'bg-green-50/50 focus:ring-2 focus:ring-green-500/20' : 'bg-gray-50/50 focus:ring-2 focus:ring-red-500/20 focus:bg-white'
                     }`}
                     placeholder="Enter 10-digit number"
@@ -517,7 +518,7 @@ export default function BillingClient() {
 
                     {/* Catalog Selector Layout */}
                     <div className="flex-1 w-full">
-                      <label className="flex items-center gap-2 text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">
+                      <label className="flex items-center gap-2 text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">
                         Item Name / Description
                         {isCatalogProduct && (
                           <span className="text-[9px] font-bold text-red-600 uppercase tracking-widest bg-red-100 px-1.5 py-0.5 rounded-full">
@@ -536,7 +537,7 @@ export default function BillingClient() {
                               updateItem(index, 'imageUrl', '');
                             }
                           }}
-                          className="flex-1 border-0 bg-white shadow-sm ring-1 ring-gray-200 rounded-xl px-3 py-2 text-xs md:text-sm font-semibold focus:ring-2 focus:ring-red-500/20 outline-none transition-all resize-none h-[64px]"
+                          className="flex-1 border border-gray-300 bg-white shadow-sm rounded-xl px-3 py-2 text-xs md:text-sm font-semibold focus:ring-2 focus:ring-red-500/20 outline-none transition-all resize-none h-[64px]"
                           placeholder="Type custom product description..."
                           rows={2}
                         />
@@ -558,19 +559,20 @@ export default function BillingClient() {
                     <div className="flex items-end gap-3 w-full sm:w-auto">
                       {/* Price Input */}
                       <div className="flex-1 sm:w-28">
-                        <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Price (₹)</label>
+                        <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Price (₹)</label>
                         <input
                           type="number"
-                          value={item.price}
+                          value={item.price === 0 ? '' : item.price}
                           onChange={e => updateItem(index, 'price', Number(e.target.value))}
-                          className="w-full border-0 bg-white shadow-sm ring-1 ring-gray-200 rounded-xl px-3 py-2.5 text-xs md:text-sm font-extrabold focus:ring-2 focus:ring-red-500/20 outline-none transition-all"
+                          onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                          className="w-full border border-gray-300 bg-white shadow-sm rounded-xl px-3 py-2.5 text-xs md:text-sm font-extrabold focus:ring-2 focus:ring-red-500/20 outline-none transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           min="0"
                         />
                       </div>
 
                       {/* Quantity Selector */}
                       <div className="w-24 sm:w-28 shrink-0">
-                        <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Qty</label>
+                        <label className="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wider">Qty</label>
                         <div className="flex items-center h-[38px] md:h-[42px] bg-white shadow-sm border border-red-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-red-500/20">
                           <button
                             type="button"
@@ -617,7 +619,7 @@ export default function BillingClient() {
             
             <div className="p-4 space-y-4">
               {/* Receipt Info details */}
-              <div className="space-y-2 text-xs md:text-sm font-semibold text-gray-600 bg-gray-50/80 p-3 rounded-2xl border border-gray-150 relative">
+              <div className="space-y-2 text-xs md:text-sm font-semibold text-gray-600 bg-gray-50/80 p-3 rounded-2xl border border-gray-200 relative">
                 <div className="flex justify-between items-center">
                   <span className="text-gray-400 uppercase tracking-wider text-[10px]">Source</span>
                   <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase border ${
@@ -665,7 +667,7 @@ export default function BillingClient() {
                   <select
                     value={selectedCoupon}
                     onChange={e => setSelectedCoupon(e.target.value)}
-                    className="flex-1 bg-gray-50 border border-gray-250 rounded-xl px-3.5 py-2.5 text-xs md:text-sm font-semibold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                    className="flex-1 bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-xs md:text-sm font-semibold focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
                   >
                     <option value="">No Coupon</option>
                     {dbCoupons.map(coupon => (
@@ -708,15 +710,16 @@ export default function BillingClient() {
                   </select>
                   <input
                     type="number"
-                    value={manualDiscountValue || ''}
+                    value={manualDiscountValue === 0 ? '' : manualDiscountValue}
                     onChange={(e) => {
                       let val = Number(e.target.value);
                       if (manualDiscountType === '%' && val > 100) val = 100;
                       setManualDiscountValue(val);
                     }}
+                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     placeholder="0"
                     max={manualDiscountType === '%' ? 100 : undefined}
-                    className="flex-1 bg-white border border-red-200 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-red-500/20 outline-none text-right"
+                    className="flex-1 bg-white border border-red-200 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-red-500/20 outline-none text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                 </div>
                 {manualDiscountAmount > 0 && (
@@ -749,10 +752,11 @@ export default function BillingClient() {
                   <span>Delivery</span>
                   <input 
                     type="number" 
-                    value={deliveryFee || ''} 
+                    value={deliveryFee === 0 ? '' : deliveryFee} 
                     onChange={e => setDeliveryFee(Number(e.target.value))}
+                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     placeholder="0"
-                    className="w-20 bg-white border border-gray-250 rounded-lg px-2 py-1 text-right focus:ring-2 focus:ring-red-500/20 outline-none font-bold"
+                    className="w-20 bg-white border border-gray-300 rounded-lg px-2 py-1 text-right focus:ring-2 focus:ring-red-500/20 outline-none font-bold [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                 </div>
 
@@ -768,10 +772,11 @@ export default function BillingClient() {
                 <label className="block text-xs font-bold text-gray-600 mb-1.5">Amount Received (₹)</label>
                 <input
                   type="number"
-                  value={amountReceived || ''}
+                  value={amountReceived === 0 ? '' : amountReceived}
                   onChange={(e) => setAmountReceived(Number(e.target.value))}
+                  onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   placeholder="0.00"
-                  className="w-full bg-white border border-red-200 rounded-xl px-4 py-3 text-lg font-black text-gray-800 focus:ring-2 focus:ring-red-500/20 outline-none"
+                  className="w-full bg-white border border-red-200 rounded-xl px-4 py-3 text-lg font-black text-gray-800 focus:ring-2 focus:ring-red-500/20 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
                 {amountReceived > 0 && (
                   <div className="mt-3 flex justify-between items-center text-sm">
@@ -803,7 +808,7 @@ export default function BillingClient() {
       {/* Product Selector Step Wizard Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-gray-150 overflow-hidden flex flex-col max-h-[90vh] animate-scale-up">
+          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[90vh] animate-scale-up">
             
             {/* Modal Header */}
             <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">

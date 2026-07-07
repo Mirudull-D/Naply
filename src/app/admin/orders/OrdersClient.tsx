@@ -69,9 +69,14 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
       if (dateFilter === 'Today') {
         if (d.getDate() !== now.getDate() || d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return false;
       } else if (dateFilter === 'This Week') {
-        const weekAgo = new Date();
-        weekAgo.setDate(now.getDate() - 7);
-        if (d < weekAgo) return false;
+        const day = now.getDay();
+        const diffToMonday = day === 0 ? 6 : day - 1;
+        const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
+        startOfWeek.setHours(0, 0, 0, 0);
+        const endOfWeek = new Date(startOfWeek);
+        endOfWeek.setDate(startOfWeek.getDate() + 6);
+        endOfWeek.setHours(23, 59, 59, 999);
+        if (d < startOfWeek || d > endOfWeek) return false;
       } else if (dateFilter === 'This Month') {
         if (d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return false;
       } else if (dateFilter === 'Custom Range') {
@@ -122,7 +127,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
             {/* Bill Type Pills */}
             <div className="flex gap-2 flex-wrap items-center">
               <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mr-2">Type</span>
-              {['All Bills', 'Offline', 'Online', 'Manual'].map(f => (
+              {['All Bills', 'Offline', 'Online'].map(f => (
                 <button
                   key={f}
                   onClick={() => setBillFilter(f)}
