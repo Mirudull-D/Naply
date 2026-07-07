@@ -52,14 +52,19 @@ export async function getAllInquiriesAction() {
       .from('inquiries')
       .select(`
         *,
+        coupon:coupons(code),
         inquiry_items (
           id,
           quantity,
           unit_price,
           variant:variants (
             size_name,
+            length,
+            width,
+            height,
             mattress:mattresses (
               name,
+              materials ( name ),
               product_images(image_url, sort_order)
             )
           )
@@ -101,9 +106,10 @@ export async function getUserOrdersAction(userId: string) {
   try {
     const { createClient } = await import('@/lib/supabase/server');
     const supabase = await createClient();
+    const { supabaseAdmin } = await import('@/lib/db');
 
     // Fetch all inquiries to determine global order numbers
-    const { data: allInquiries } = await supabase
+    const { data: allInquiries } = await supabaseAdmin
       .from('inquiries')
       .select('id, created_at')
       .order('created_at', { ascending: true });

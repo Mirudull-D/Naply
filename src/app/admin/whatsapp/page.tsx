@@ -28,6 +28,10 @@ interface WhatsAppRequest {
   createdAt: string;
   status: RequestStatus;
   items: OrderItem[];
+  discountAmount: number;
+  couponId: string | null;
+  totalAmount: number;
+  invoiceId: string;
 }
 
 const calculateTotal = (items: OrderItem[]) => {
@@ -55,21 +59,43 @@ export default function WhatsAppCenterPage() {
     }
 
     if (res.data) {
-      const formattedRequests: WhatsAppRequest[] = res.data.map((inq: any, index: number) => ({
-        id: inq.id,
-        ordId: `ORD-${new Date(inq.created_at || new Date()).getFullYear()}-${String(res.data.length - index).padStart(4, '0')}`,
-        customer: inq.customer_name || 'Unknown Customer',
-        phone: inq.customer_phone || 'N/A',
-        address: inq.notes || 'No Address Provided',
-        date: inq.created_at ? new Date(inq.created_at).toLocaleString('en-IN', {
-          day: '2-digit', month: 'short', year: 'numeric',
-          hour: '2-digit', minute: '2-digit', hour12: true
-        }) : 'Unknown Date',
-        createdAt: inq.created_at || new Date().toISOString(),
-        status: (inq.status as RequestStatus) || 'Pending',
-        items: (inq.inquiry_items || []).map((item: any) => {
+      const formattedRequests: WhatsAppRequest[] = res.data.map((inq: any, index: number) => {
+        let rawNotes = inq.notes || 'No Address Provided';
+        let invoiceId = '';
+        
+        // Extract INVOICE_ID from notes to prevent it from clashing with the address
+        const invMatch = rawNotes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+        if (invMatch) {
+          invoiceId = invMatch[1];
+          rawNotes = rawNotes.replace(invMatch[0], '').trim();
+        }
+
+        return {
+          id: inq.id,
+          ordId: `ORD-${new Date(inq.created_at || new Date()).getFullYear()}-${String(res.data.length - index).padStart(4, '0')}`,
+          invoiceId: invoiceId || 'N/A',
+          customer: inq.customer_name || 'Unknown Customer',
+          phone: inq.customer_phone || 'N/A',
+          address: rawNotes,
+          date: inq.created_at ? new Date(inq.created_at).toLocaleString('en-IN', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', hour12: true
+          }) : 'Unknown Date',
+          createdAt: inq.created_at || new Date().toISOString(),
+          status: (inq.status as RequestStatus) || 'Pending',
+          discountAmount: inq.discount_amount || 0,
+          couponId: inq.coupon?.code || null,
+          totalAmount: inq.total_amount || 0,
+          items: (inq.inquiry_items || []).map((item: any) => {
           let image = 'https://placehold.co/400x300?text=No+Image';
           let finalSizeLabel = item.variant?.size_name || 'N/A';
+          const dimParts = [];
+          if (item.variant?.length && item.variant?.width) dimParts.push(`${item.variant.length}" × ${item.variant.width}"`);
+          
+          const materialName = item.variant?.mattress?.materials?.name;
+          if (materialName) dimParts.push(materialName);
+          
+          if (dimParts.length > 0) finalSizeLabel += ` (${dimParts.join(', ')})`;
           
           const imagesArr = item.variant?.mattress?.product_images || [];
           const sorted = [...imagesArr].sort((a:any, b:any) => a.sort_order - b.sort_order);
@@ -96,16 +122,17 @@ export default function WhatsAppCenterPage() {
           }
 
           return {
-            id: item.id,
-            product: item.variant?.mattress?.name || 'Unknown Product',
-            variant: 'Standard',
-            size: finalSizeLabel,
-            qty: item.quantity || 1,
-            unitPrice: item.unit_price || 0,
+              id: item.id,
+              product: item.variant?.mattress?.name || 'Unknown Product',
+              variant: 'Standard',
+              size: finalSizeLabel,
+              qty: item.quantity || 1,
+              unitPrice: item.unit_price || 0,
             image
           };
-        }),
-      }));
+          }),
+        };
+      });
       setRequests(formattedRequests);
     }
     setLoading(false);
@@ -136,11 +163,20 @@ export default function WhatsAppCenterPage() {
     if (timeFilter === 'Today') {
       return reqDate.toDateString() === now.toDateString();
     } else if (timeFilter === 'Week') {
-      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      return reqDate >= weekAgo;
+      const now = new Date();
+      const diffToMonday = now.getDay() === 0 ? 6 : now.getDay() - 1;
+      const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
+      startOfWeek.setHours(0, 0, 0, 0);
+      
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      endOfWeek.setHours(23, 59, 59, 999);
+      
+      return reqDate >= startOfWeek && reqDate <= endOfWeek;
     } else if (timeFilter === 'Month') {
-      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      return reqDate >= monthAgo;
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      startOfMonth.setHours(0, 0, 0, 0);
+      return reqDate >= startOfMonth;
     } else if (timeFilter === 'Custom') {
       if (!startDate && !endDate) return true;
       let start = startDate ? new Date(startDate) : new Date(0);
@@ -163,10 +199,10 @@ export default function WhatsAppCenterPage() {
       return statusOrder[a.status] - statusOrder[b.status];
     }
     if (sortBy === 'total-highest') {
-      return calculateTotal(b.items) - calculateTotal(a.items);
+      return b.totalAmount - a.totalAmount;
     }
     if (sortBy === 'total-lowest') {
-      return calculateTotal(a.items) - calculateTotal(b.items);
+      return a.totalAmount - b.totalAmount;
     }
     return 0;
   });
@@ -194,9 +230,14 @@ export default function WhatsAppCenterPage() {
     msg += `📍 ${req.address}\n`;
     msg += `\n*Items:*\n`;
     req.items.forEach(item => {
-      msg += `• ${item.product} - ${item.size} × ${item.qty} = ₹${item.qty * item.unitPrice}\n`;
+      msg += `• ${item.product} - ${item.size} × ${item.qty} = ₹${(item.qty * item.unitPrice).toLocaleString('en-IN')}\n`;
     });
-    msg += `\n💰 *Estimated Total: ₹${calculateTotal(req.items)}*`;
+    
+    if (req.discountAmount > 0) {
+      msg += `\nSubtotal: ₹${calculateTotal(req.items).toLocaleString('en-IN')}`;
+      msg += `\nDiscount Applied${req.couponId ? ` (${req.couponId})` : ''}: -₹${req.discountAmount.toLocaleString('en-IN')}`;
+    }
+    msg += `\n💰 *Total Amount: ₹${req.totalAmount.toLocaleString('en-IN')}*`;
     return msg;
   };
 
@@ -320,9 +361,9 @@ export default function WhatsAppCenterPage() {
           </div>
         </div>
         
-        <div className="overflow-x-auto">
+        <div className="overflow-auto max-h-[calc(100vh-250px)]">
           <table className="w-full text-left text-sm whitespace-nowrap min-w-[900px]">
-            <thead className="bg-white border-b border-gray-100 text-xs font-black text-gray-400 uppercase tracking-widest">
+            <thead className="bg-white border-b border-gray-100 text-xs font-black text-gray-400 uppercase tracking-widest sticky top-0 z-10">
               <tr>
                 <th className="px-6 py-4">ORD ID</th>
                 <th className="px-6 py-4">Customer</th>
@@ -347,16 +388,18 @@ export default function WhatsAppCenterPage() {
                       className={`hover:bg-gray-50 transition-colors cursor-pointer ${isExpanded ? 'bg-gray-50' : ''}`}
                       onClick={() => setExpandedId(isExpanded ? null : req.id)}
                     >
-                      <td className="px-6 py-4 text-xs font-bold text-gray-500">{req.ordId}</td>
+                      <td className="px-6 py-4 text-xs font-bold text-gray-500">
+                        {req.ordId}
+                      </td>
                       <td className="px-6 py-4 font-bold text-gray-900">{req.customer}</td>
                       <td className="px-6 py-4 text-gray-600">{req.phone}</td>
-                      <td className="px-6 py-4 text-gray-500 truncate max-w-[150px] text-xs text-center hidden md:table-cell">{req.address}</td>
+                      <td className="px-6 py-4 text-gray-500 truncate max-w-[150px] text-xs text-center hidden md:table-cell" title={req.address}>{req.address}</td>
                       <td className="px-6 py-4 text-center">
                         <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs">
                           {req.items.length}
                         </span>
                       </td>
-                      <td className="px-6 py-4 font-bold text-gray-900">₹{totalAmount}</td>
+                      <td className="px-6 py-4 font-bold text-gray-900">₹{req.totalAmount.toLocaleString('en-IN')}</td>
                       <td className="px-6 py-4 text-gray-500 text-xs hidden lg:table-cell">
                         {req.date.split(',')[0]}<br/>
                         <span className="text-gray-400">{req.date.split(',')[1]}</span>
@@ -434,12 +477,22 @@ export default function WhatsAppCenterPage() {
                                   ))}
                                 </tbody>
                                 <tfoot className="bg-[#f8f9fa] border-t border-gray-100">
+                                  {req.discountAmount > 0 && (
+                                    <tr>
+                                      <td colSpan={5} className="px-4 py-2 text-right text-xs font-black text-emerald-600 uppercase tracking-widest">
+                                        Discount Applied {req.couponId ? `(${req.couponId})` : ''}
+                                      </td>
+                                      <td className="px-4 py-2 text-right text-sm font-bold text-emerald-600">
+                                        -₹{req.discountAmount.toLocaleString('en-IN')}
+                                      </td>
+                                    </tr>
+                                  )}
                                   <tr>
                                     <td colSpan={5} className="px-4 py-4 text-right text-xs font-black text-gray-400 uppercase tracking-widest">
                                       Grand Total
                                     </td>
                                     <td className="px-4 py-4 text-right text-xl font-black text-gray-900">
-                                      ₹{totalAmount}
+                                      ₹{req.totalAmount.toLocaleString('en-IN')}
                                     </td>
                                   </tr>
                                 </tfoot>

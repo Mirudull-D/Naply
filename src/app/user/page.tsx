@@ -99,7 +99,7 @@ export default function UserDashboardPage() {
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {[...orders].reverse().map(order => (
+                  {orders.map(order => (
                     <div key={order.id} className="bg-white border border-gray-100 rounded-[2rem] p-8 md:p-10 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] transition-all duration-300">
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 pb-8 border-b border-gray-50">
                         <div>

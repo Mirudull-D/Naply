@@ -48,9 +48,16 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
       if (period === 'All Time') return true;
       if (period === 'Today') return isToday(d);
       if (period === 'This Week') {
-        const sevenDaysAgo = new Date();
-        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-        return d >= sevenDaysAgo;
+        const now = new Date();
+        const diffToMonday = now.getDay() === 0 ? 6 : now.getDay() - 1;
+        const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMonday);
+        startOfWeek.setHours(0, 0, 0, 0);
+        
+        const endOfWeek = new Date(startOfWeek);
+        endOfWeek.setDate(startOfWeek.getDate() + 6);
+        endOfWeek.setHours(23, 59, 59, 999);
+        
+        return d >= startOfWeek && d <= endOfWeek;
       }
       if (period === 'This Month') return isThisMonth(d);
       if (period === 'This Year') return d.getFullYear() === now.getFullYear();
@@ -110,20 +117,12 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
 
     const avgOrderValue = completedBills > 0 ? Math.round(totalRevenue / completedBills) : 0;
 
-    let topProduct = 'None';
-    let maxQty = 0;
-    Object.keys(productRevenue).forEach(k => {
-      if (productRevenue[k].qty > maxQty) {
-        maxQty = productRevenue[k].qty;
-        topProduct = k; 
-      }
-    });
-
     const topItems = Object.keys(productRevenue)
       .map(k => ({ name: k, ...productRevenue[k] }))
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 5);
 
+    const topProduct = topItems.length > 0 ? topItems[0].name : 'None';
     const maxItemRev = topItems.length > 0 ? topItems[0].revenue : 1;
 
     return { totalRevenue, completedBills, offlineBills, onlineBills, offlineBillsCount, onlineBillsCount, totalItemsSold, avgOrderValue, topProduct, topItems, maxItemRev };
@@ -235,34 +234,55 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
 
   const { yearData, weekData, yearlyTotalRevenue, weeklyTotalRevenue } = trendStats;
 
-  // Mock Coupons Data to match image exactly
-  const mockCoupons = [
-    { id: 'INV-2026-UB3NL', mobile: '8122645406', total: 550, discount: 50 },
-    { id: 'INV-2026-76S58', mobile: '8122645406', total: 550, discount: 50 },
-    { id: 'INV-2026-BVWJY', mobile: '8768070203', total: 2350, discount: 200 },
-    { id: 'INV-2026-SZDKK', mobile: '8447198905', total: 200, discount: 50 },
-    { id: 'INV-2026-0ILNP', mobile: '9884912836', total: 800, discount: 50 },
-    { id: 'INV-2026-W18DS', mobile: '9884912836', total: 800, discount: 50 },
-    { id: 'INV-2026-NWH5Z', mobile: '9884912836', total: 800, discount: 50 },
-    { id: 'INV-2026-9WO72', mobile: '9884912836', total: 800, discount: 50 },
-    { id: 'INV-2026-NCMIS', mobile: '9884912836', total: 800, discount: 50 },
-    { id: 'INV-2026-SDT41', mobile: '9884912836', total: 800, discount: 50 },
-    { id: 'INV-2026-8PS8N', mobile: '8925414012', total: 1600, discount: 100 },
-    { id: 'INV-2026-BJCKA', mobile: '6382028277', total: 1700, discount: 200 },
-  ];
+  const couponData = useMemo(() => {
+    const coupons: any[] = [];
+    let totalDiscountGiven = 0;
+    
+    validInitialInquiries.forEach(order => {
+      const discount = Number(order.discount_amount || 0);
+      if (discount > 0) {
+        let invId = '';
+        if (order.notes) {
+          const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+          if (match && match[1]) invId = match[1];
+        }
+        if (!invId) invId = `INV-????-${order.id.split('-')[0].toUpperCase()}`;
+
+        coupons.push({
+          id: invId,
+          mobile: order.customer_phone || 'N/A',
+          total: order.total_amount || 0,
+          discount: discount
+        });
+        totalDiscountGiven += discount;
+      }
+    });
+
+    const discountedOrders = coupons.length;
+    const avgDiscountPerOrder = discountedOrders > 0 ? Math.round(totalDiscountGiven / discountedOrders) : 0;
+
+    return { coupons, totalDiscountGiven, discountedOrders, avgDiscountPerOrder };
+  }, [validInitialInquiries]);
 
   const filteredTodayTransactions = useMemo(() => {
     return todayTransactions.filter(tx => {
+      let invId = '';
+      if (tx.notes) {
+        const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+        if (match && match[1]) invId = match[1];
+      }
+      if (!invId) invId = `INV-????-${tx.id.split('-')[0].toUpperCase()}`;
+
       const name = (tx.customer_name || '').toLowerCase();
       const phone = (tx.customer_phone || '').toLowerCase();
-      const ordId = (tx.ordId || '').toLowerCase();
+      const searchId = invId.toLowerCase();
       const query = todaySearch.toLowerCase();
-      return name.includes(query) || phone.includes(query) || ordId.includes(query);
+      return name.includes(query) || phone.includes(query) || searchId.includes(query);
     });
   }, [todayTransactions, todaySearch]);
 
   const filteredCoupons = useMemo(() => {
-    return mockCoupons.filter(c => {
+    return couponData.coupons.filter(c => {
       const id = (c.id || '').toLowerCase();
       const mobile = (c.mobile || '').toLowerCase();
       const query = couponSearch.toLowerCase();
@@ -527,6 +547,11 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
             </div>
 
             {/* Charts & Lists Area */}
+            <style>{`
+              .recharts-wrapper, .recharts-wrapper *, .recharts-surface, .recharts-surface:focus {
+                outline: none !important;
+              }
+            `}</style>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               
               {/* Left Column (Charts) */}
@@ -540,9 +565,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                     <span className="bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded">Avg ₹{Math.round(yearlyTotalRevenue/12).toLocaleString('en-IN')}/mo</span>
                   </div>
                   
-                  <div className="h-[220px] w-full">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-                      <BarChart data={yearData} margin={{ top: 20, right: 0, bottom: 0, left: -20 }}>
+                  <div className="h-[220px] w-full overflow-x-auto overflow-y-hidden no-scrollbar [&_.recharts-wrapper]:outline-none [&_svg]:outline-none [&_.recharts-rectangle]:outline-none">
+                    <div className="min-w-[450px] h-full">
+                      <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1} className="focus:outline-none">
+                        <BarChart data={yearData} margin={{ top: 20, right: 10, bottom: 0, left: 10 }} style={{ outline: 'none' }}>
                         <XAxis 
                           dataKey="name" 
                           axisLine={false} 
@@ -551,7 +577,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                           dy={10}
                         />
                         <RechartsTooltip 
-                          cursor={{ fill: 'transparent' }}
+                          cursor={false}
                           contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', padding: '8px 12px' }}
                           itemStyle={{ fontWeight: 800, color: '#dc2626', fontSize: '14px' }}
                           labelStyle={{ display: 'none' }}
@@ -562,20 +588,24 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                           fill="#dc2626" 
                           radius={[4, 4, 0, 0]} 
                           barSize={16}
+                          activeBar={false}
+                          style={{ outline: 'none' }}
                         />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
+              </div>
 
                 {/* Week Trend */}
                 <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
                   <h2 className="text-sm font-bold text-slate-700">Revenue This Week <span className="text-[#dc2626]">(Week {currentWeek} of {currentYear})</span></h2>
                   <p className="text-[10px] text-slate-500 mt-1 mb-6">₹{weeklyTotalRevenue.toLocaleString('en-IN')} total</p>
                   
-                  <div className="h-[220px] w-full">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-                      <BarChart data={weekData} margin={{ top: 20, right: 0, bottom: 0, left: -20 }}>
+                  <div className="h-[220px] w-full overflow-x-auto overflow-y-hidden no-scrollbar [&_.recharts-wrapper]:outline-none [&_svg]:outline-none [&_.recharts-rectangle]:outline-none">
+                    <div className="min-w-[350px] h-full">
+                      <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1} className="focus:outline-none">
+                        <BarChart data={weekData} margin={{ top: 20, right: 10, bottom: 0, left: 10 }} style={{ outline: 'none' }}>
                         <XAxis 
                           dataKey="name" 
                           axisLine={false} 
@@ -584,7 +614,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                           dy={10}
                         />
                         <RechartsTooltip 
-                          cursor={{ fill: 'transparent' }}
+                          cursor={false}
                           contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', padding: '8px 12px' }}
                           itemStyle={{ fontWeight: 800, color: '#dc2626', fontSize: '14px' }}
                           labelStyle={{ display: 'none' }}
@@ -592,17 +622,20 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                         />
                         <Bar 
                           dataKey="value" 
-                          radius={[6, 6, 0, 0]} 
-                          barSize={24}
+                          radius={[4, 4, 0, 0]} 
+                          barSize={20}
+                          activeBar={false}
+                          style={{ outline: 'none' }}
                         >
                           {weekData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                            <Cell key={`cell-${index}`} fill={entry.fill} style={{ outline: 'none' }} />
                           ))}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
+              </div>
 
               </div>
 
@@ -919,7 +952,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Discounts Given</span>
                   <span className="text-[#dc2626] font-bold">%</span>
                 </div>
-                <h3 className="text-2xl font-black text-[#dc2626]">₹950</h3>
+                <h3 className="text-2xl font-black text-[#dc2626]">₹{couponData.totalDiscountGiven.toLocaleString('en-IN')}</h3>
               </div>
 
               <div className="bg-[#FAF9F6] rounded-xl p-4 border border-slate-100">
@@ -927,7 +960,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Discounted Orders</span>
                   <span className="text-blue-500 font-bold">📅</span>
                 </div>
-                <h3 className="text-2xl font-black text-slate-900">12</h3>
+                <h3 className="text-2xl font-black text-slate-900">{couponData.discountedOrders}</h3>
               </div>
 
               <div className="bg-[#FAF9F6] rounded-xl p-4 border border-slate-100">
@@ -935,7 +968,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Avg Discount Per Order</span>
                   <span className="text-emerald-500 font-bold">₹</span>
                 </div>
-                <h3 className="text-2xl font-black text-slate-900">₹79</h3>
+                <h3 className="text-2xl font-black text-slate-900">₹{couponData.avgDiscountPerOrder.toLocaleString('en-IN')}</h3>
               </div>
             </div>
 
