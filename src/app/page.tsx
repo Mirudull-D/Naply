@@ -471,11 +471,11 @@ export default async function Home() {
                 href="https://maps.google.com/?q=1+A,+Madhavaram+High+Rd,+next+to+SBI+Bank,+KKR+Nagar,+KKR+Garden,+Madhavaram,+Chennai,+Tamil+Nadu+600060"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="absolute inset-0 bg-black/10 group-hover:bg-black/40 transition-colors duration-500 flex items-center justify-center z-10"
+                className="absolute inset-0 bg-black/5 hover:bg-black/20 transition-colors duration-500 flex items-center justify-center z-10 group/btn"
               >
-                <div className="bg-white px-8 py-4 rounded-full font-bold text-gray-900 shadow-2xl transform translate-y-8 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 flex items-center gap-2">
-                  <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                  Get Location
+                <div className="bg-white px-8 py-4 rounded-full font-bold text-gray-900 shadow-xl border border-gray-100 transition-all duration-500 flex items-center gap-2 group-hover/btn:scale-105 group-hover/btn:shadow-2xl group-hover/btn:text-primary">
+                  <svg className="w-5 h-5 text-primary group-hover/btn:-translate-y-1 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  Open in Map
                 </div>
               </a>
             </div>

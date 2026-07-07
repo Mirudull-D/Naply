@@ -66,7 +66,7 @@ export default function Header() {
             >
               86107 10434
             </a>
-            <span className="hidden md:inline px-1">|</span>
+            <span className="px-1.5 opacity-70">/</span>
             <a
               href="tel:7200377455"
               className="font-semibold hover:text-green-500 transition-colors"

@@ -194,7 +194,7 @@ export async function addOrderToDB(order: any) {
 
   if (customItems.length > 0) {
     const customItemsText = customItems
-      .map((item: any) => `${item.productName || item.name || 'Custom Product'} (Qty: ${item.quantity}) [Custom Size: ${item.dimensions || 'As requested'}]`)
+      .map((item: any) => `${item.productName || item.name || 'Custom Product'} (Qty: ${item.quantity}) @ ₹${item.price || item.unit_price || 0}`)
       .join(", ");
     finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
   }
@@ -264,7 +264,7 @@ export async function addInquiryToDB(order: any) {
 
   if (customItems.length > 0) {
     const customItemsText = customItems
-      .map((item: any) => `${item.productName || item.name || 'Custom Product'} (Qty: ${item.quantity}) [Custom Size: ${item.dimensions || 'As requested'}]`)
+      .map((item: any) => `${item.productName || item.name || 'Custom Product'} (Qty: ${item.quantity}) @ ₹${item.price || item.unit_price || 0}`)
       .join(", ");
     finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
   }
