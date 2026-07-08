@@ -305,19 +305,19 @@ export default function BillingClient() {
       sparkle:  String.fromCodePoint(0x2728),
     };
 
-    let message = `${em.star} *INVOICE FROM PALANI BED HOUSE* ${em.bell}\n\n`;
-    message += `${em.person} *Customer Details:*\n`;
-    message += `${em.phone} Name: ${customerName || 'Valued Customer'}\n`;
-    message += `${em.mobile} Mobile: ${phone}\n\n`;
-    message += `${em.cart} *Items Ordered:*\n\n`;
+    // We still generate the full invoice details note for db storage!
+    let dbNotes = `${em.star} *INVOICE FROM PALANI BED HOUSE* ${em.bell}\n\n`;
+    dbNotes += `${em.person} *Customer Details:*\n`;
+    dbNotes += `${em.phone} Name: ${customerName || 'Valued Customer'}\n`;
+    dbNotes += `${em.mobile} Mobile: ${phone}\n\n`;
+    dbNotes += `${em.cart} *Items Ordered:*\n\n`;
     
     let validItemCount = 0;
     items.forEach((item) => {
       if (item.name) {
         validItemCount++;
-        // Format lines with newlines indented for readability
         const formattedName = item.name.split('\n').map((line, i) => i === 0 ? line : `   ${line}`).join('\n');
-        message += `${em.package} ${validItemCount}. ${formattedName}\n   \u2022 Qty: ${item.quantity}\n   \u2022 ${em.dollar} \u20B9${(item.price * item.quantity).toLocaleString('en-IN')}\n\n`;
+        dbNotes += `${em.package} ${validItemCount}. ${formattedName}\n   \u2022 Qty: ${item.quantity}\n   \u2022 ${em.dollar} \u20B9${(item.price * item.quantity).toLocaleString('en-IN')}\n\n`;
       }
     });
 
@@ -326,19 +326,22 @@ export default function BillingClient() {
       return;
     }
     
-    message += `${em.star} *Bill Summary:*\n`;
-    message += `\u2022 Subtotal: \u20B9${subtotal.toLocaleString('en-IN')}\n`;
+    dbNotes += `${em.star} *Bill Summary:*\n`;
+    dbNotes += `\u2022 Subtotal: \u20B9${subtotal.toLocaleString('en-IN')}\n`;
     if (activeCouponObj && discountAmount > 0) {
-      message += `\u2022 ${em.ticket} Coupon: ${activeCouponObj.code} (-\u20B9${discountAmount.toLocaleString('en-IN')})\n`;
+      dbNotes += `\u2022 ${em.ticket} Coupon: ${activeCouponObj.code} (-\u20B9${discountAmount.toLocaleString('en-IN')})\n`;
     }
     if (manualDiscountAmount > 0) {
-      message += `\u2022 ${em.tag} Discount: -\u20B9${manualDiscountAmount.toLocaleString('en-IN')}\n`;
+      dbNotes += `\u2022 ${em.tag} Discount: -\u20B9${manualDiscountAmount.toLocaleString('en-IN')}\n`;
     }
     if (deliveryFee > 0) {
-      message += `\u2022 ${em.truck} Delivery: \u20B9${deliveryFee.toLocaleString('en-IN')}\n`;
+      dbNotes += `\u2022 ${em.truck} Delivery: \u20B9${deliveryFee.toLocaleString('en-IN')}\n`;
     }
-    message += `\n${em.money} *Total Amount: \u20B9${finalTotal.toLocaleString('en-IN')}*\n\n`;
-    message += `Thank you for choosing Palani Bed House! ${em.sparkle}`;
+    dbNotes += `\n${em.money} *Total Amount: \u20B9${finalTotal.toLocaleString('en-IN')}*\n\n`;
+    dbNotes += `Thank you for choosing Palani Bed House! ${em.sparkle}`;
+
+    // Open a blank tab immediately to prevent popup blocking
+    const newTab = window.open('about:blank', '_blank');
 
     const orderData = {
       customerName: customerName || 'Walk-in Customer',
@@ -349,7 +352,7 @@ export default function BillingClient() {
       totalAmount: finalTotal,
       userId: null,
       status: 'Completed',
-      notes: `${message}\nBILL TYPE: ${billingMode.toUpperCase()}`,
+      notes: `${dbNotes}\nBILL TYPE: ${billingMode.toUpperCase()}`,
       items: items.map(i => ({
         productId: i.variantId || 'CUSTOM',
         name: i.name,
@@ -358,10 +361,27 @@ export default function BillingClient() {
       }))
     };
 
-    placeOrderAction(orderData).catch(err => console.error("Failed to save POS order", err));
-
-    const whatsappUrl = `https://api.whatsapp.com/send/?phone=91${cleanPhone}&text=${encodeURIComponent(message)}`;
-    window.open(whatsappUrl, '_blank');
+    try {
+      const res = await placeOrderAction(orderData);
+      if (res.success && res.invoiceId) {
+        const invoiceUrl = `${window.location.origin}/invoice/${res.invoiceId}`;
+        const whatsappMessage = `Palani Bed House- Purchase Successful!\n\nHi ${customerName || 'Valued Customer'},\nThank you for shopping with us! You can view, download, or print your official digital invoice here:\n\n${invoiceUrl}\n\nHave a great day!`;
+        const whatsappUrl = `https://api.whatsapp.com/send/?phone=91${cleanPhone}&text=${encodeURIComponent(whatsappMessage)}`;
+        
+        if (newTab) {
+          newTab.location.href = whatsappUrl;
+        } else {
+          window.open(whatsappUrl, '_blank');
+        }
+      } else {
+        if (newTab) newTab.close();
+        alert(res.error || "Failed to save POS order.");
+      }
+    } catch (err) {
+      console.error("Failed to save POS order", err);
+      if (newTab) newTab.close();
+      alert("Failed to save POS order.");
+    }
 
     // Clear form automatically for the next bill
     setItems([{ name: '', price: 0, quantity: 1 }]);

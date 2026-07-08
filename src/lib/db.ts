@@ -10,6 +10,15 @@ export const supabaseAdmin = createSupabaseAdmin(
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder'
 );
 
+function generateRandomInvoiceId(year: number): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let randomStr = '';
+  for (let i = 0; i < 7; i++) {
+    randomStr += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `INV-${year}-${randomStr}`;
+}
+
 export const getProductsFromDB = unstable_cache(
   async (): Promise<Product[]> => {
     // We use supabaseAdmin instead of createClient to avoid Next.js cookie errors inside unstable_cache
@@ -202,13 +211,7 @@ export async function addOrderToDB(order: any) {
   let generatedInvoiceId = '';
   try {
     const currentYear = new Date().getFullYear();
-    const startOfYear = new Date(currentYear, 0, 1).toISOString();
-    const [{ count: posCount }, { count: inqCount }] = await Promise.all([
-      supabaseAdmin.from('orders').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed'),
-      supabaseAdmin.from('inquiries').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed')
-    ]);
-    const totalCount = (posCount || 0) + (inqCount || 0);
-    generatedInvoiceId = `INV-${currentYear}-${(totalCount + 1).toString().padStart(4, '0')}`;
+    generatedInvoiceId = generateRandomInvoiceId(currentYear);
     finalNotes = finalNotes ? `${finalNotes}\nINVOICE_ID: ${generatedInvoiceId}` : `INVOICE_ID: ${generatedInvoiceId}`;
   } catch (err) {
     console.error("Failed to generate INVOICE_ID", err);
@@ -274,13 +277,7 @@ export async function addInquiryToDB(order: any) {
   let generatedInvoiceId = '';
   try {
     const currentYear = new Date().getFullYear();
-    const startOfYear = new Date(currentYear, 0, 1).toISOString();
-    const [{ count: posCount }, { count: inqCount }] = await Promise.all([
-      supabaseAdmin.from('orders').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed'),
-      supabaseAdmin.from('inquiries').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed')
-    ]);
-    const totalCount = (posCount || 0) + (inqCount || 0);
-    generatedInvoiceId = `INV-${currentYear}-${(totalCount + 1).toString().padStart(4, '0')}`;
+    generatedInvoiceId = generateRandomInvoiceId(currentYear);
     finalNotes = finalNotes ? `${finalNotes}\nINVOICE_ID: ${generatedInvoiceId}` : `INVOICE_ID: ${generatedInvoiceId}`;
   } catch (err) {
     console.error("Failed to generate INVOICE_ID", err);

@@ -5,11 +5,11 @@ import { revalidatePath } from 'next/cache';
 
 export async function placeOrderAction(orderData: any) {
   try {
-    await addOrderToDB(orderData);
+    const newOrder = await addOrderToDB(orderData);
     revalidatePath('/admin/orders');
     revalidatePath('/admin/analytics');
     revalidatePath('/user');
-    return { success: true };
+    return { success: true, invoiceId: newOrder?.invoice_id || newOrder?.id };
   } catch (error) {
     console.error('Failed to place order:', error);
     return { success: false, error: 'Failed to place order' };

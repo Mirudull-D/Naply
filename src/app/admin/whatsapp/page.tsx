@@ -64,7 +64,7 @@ export default function WhatsAppCenterPage() {
         let invoiceId = inq.invoice_id;
         
         if (!invoiceId) {
-          const invMatch = rawNotes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || rawNotes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+          const invMatch = rawNotes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4,8})/i);
           invoiceId = invMatch ? invMatch[1] : `INV-????-${inq.id.split('-')[0].toUpperCase()}`;
           if (invMatch) {
             rawNotes = rawNotes.replace(invMatch[0], '').trim();

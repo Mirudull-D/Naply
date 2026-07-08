@@ -310,7 +310,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
       if (discount > 0) {
         let invId = order.invoice_id;
         if (!invId && order.notes) {
-          const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+          const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4,8})/i);
           if (match) invId = match[1];
         }
         if (!invId) invId = `INV-????-${order.id.split('-')[0].toUpperCase()}`;
@@ -335,7 +335,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     return todayTransactions.filter(tx => {
       let invId = tx.invoice_id;
       if (!invId && tx.notes) {
-        const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+        const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4,8})/i);
         if (match) invId = match[1];
       }
       if (!invId) invId = `INV-????-${tx.id.split('-')[0].toUpperCase()}`;
@@ -922,7 +922,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                         
                         let invId = tx.invoice_id;
                         if (!invId && tx.notes) {
-                          const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+                          const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4,8})/i);
                           if (match) invId = match[1];
                         }
                         if (!invId) invId = `INV-????-${tx.id.split('-')[0].toUpperCase()}`;

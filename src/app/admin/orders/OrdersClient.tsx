@@ -33,7 +33,7 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
     
     // Fallback if not found in DB (e.g. before backfill)
     if (!invoiceString && order.notes) {
-      const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+      const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4,8})/i);
       if (match && match[1]) {
         invoiceString = match[1];
       }

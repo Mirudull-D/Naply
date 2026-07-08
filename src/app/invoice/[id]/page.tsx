@@ -153,8 +153,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
     // Otherwise, clean up any invoice ID and bill type metadata tags
     const cleaned = notes
       .replace(/bill type:\s*\w+/i, "")
-      .replace(/invoice_id:\s*inv-\d{4}-\w{4}/i, "")
-      .replace(/invoice_id:\s*inv-\d{4}-\d{4}/i, "")
+      .replace(/invoice_id:\s*inv-\d{4}-\w{4,8}/i, "")
       .replace(/selected colors:\s*.*?(?=\||$)/i, "")
       .replace(/custom items:\s*.*?(?=\||$)/i, "")
       .replace(/^[|]+|[|]+$/g, "") // remove leading/trailing pipe symbols
