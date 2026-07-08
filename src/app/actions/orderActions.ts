@@ -197,3 +197,69 @@ export async function toggleUserRoleAction(userId: string, newRole: string) {
     return { success: false, error: 'Failed to update user role' };
   }
 }
+
+export async function getInvoiceAction(id: string) {
+  try {
+    const { supabaseAdmin } = await import('@/lib/db');
+    const isInvoiceId = id.toUpperCase().startsWith('INV-');
+
+    const selectOrders = `
+      *,
+      order_items (
+        *,
+        variants (
+          size_name,
+          length,
+          width,
+          height,
+          sku,
+          mattresses ( name )
+        )
+      )
+    `;
+    const selectInquiries = `
+      *,
+      inquiry_items (
+        *,
+        variants (
+          size_name,
+          length,
+          width,
+          height,
+          sku,
+          mattresses ( name )
+        )
+      )
+    `;
+
+    // Search orders table
+    let query = supabaseAdmin.from('orders').select(selectOrders);
+    if (isInvoiceId) {
+      query = query.eq('invoice_id', id.toUpperCase());
+    } else {
+      query = query.eq('id', id);
+    }
+    const { data: orderData } = await query.maybeSingle();
+    if (orderData) return { success: true, data: orderData };
+
+    // Search inquiries table
+    let inqQuery = supabaseAdmin.from('inquiries').select(selectInquiries);
+    if (isInvoiceId) {
+      inqQuery = inqQuery.ilike('notes', `%INVOICE_ID: ${id.toUpperCase()}%`);
+    } else {
+      inqQuery = inqQuery.eq('id', id);
+    }
+    const { data: inqData } = await inqQuery.maybeSingle();
+    if (inqData) {
+      // Normalize inquiry_items → order_items for consistent rendering
+      const normalized = { ...inqData, order_items: (inqData as any).inquiry_items || [] };
+      delete (normalized as any).inquiry_items;
+      return { success: true, data: normalized };
+    }
+
+    return { success: false, error: 'Invoice not found' };
+  } catch (error) {
+    console.error('Failed to fetch invoice:', error);
+    return { success: false, error: 'Failed to fetch invoice' };
+  }
+}

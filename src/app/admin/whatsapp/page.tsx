@@ -61,13 +61,14 @@ export default function WhatsAppCenterPage() {
     if (res.data) {
       const formattedRequests: WhatsAppRequest[] = res.data.map((inq: any, index: number) => {
         let rawNotes = inq.notes || 'No Address Provided';
-        let invoiceId = '';
+        let invoiceId = inq.invoice_id;
         
-        // Extract INVOICE_ID from notes to prevent it from clashing with the address
-        const invMatch = rawNotes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
-        if (invMatch) {
-          invoiceId = invMatch[1];
-          rawNotes = rawNotes.replace(invMatch[0], '').trim();
+        if (!invoiceId) {
+          const invMatch = rawNotes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || rawNotes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+          invoiceId = invMatch ? invMatch[1] : `INV-????-${inq.id.split('-')[0].toUpperCase()}`;
+          if (invMatch) {
+            rawNotes = rawNotes.replace(invMatch[0], '').trim();
+          }
         }
 
         return {
@@ -179,8 +180,8 @@ export default function WhatsAppCenterPage() {
       return reqDate >= startOfMonth;
     } else if (timeFilter === 'Custom') {
       if (!startDate && !endDate) return true;
-      let start = startDate ? new Date(startDate) : new Date(0);
-      let end = endDate ? new Date(endDate) : new Date();
+      const start = startDate ? new Date(startDate) : new Date(0);
+      const end = endDate ? new Date(endDate) : new Date();
       return reqDate >= start && reqDate <= end;
     }
     

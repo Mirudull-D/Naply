@@ -297,7 +297,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     const weeklyTotalRevenue = weekData.reduce((acc, curr) => acc + curr.value, 0);
 
     return { yearData, weekData, yearlyTotalRevenue, weeklyTotalRevenue };
-  }, [validInitialInquiries, now.getFullYear(), currentWeek]);
+  }, [validInitialInquiries, now, currentWeek]);
 
   const { yearData, weekData, yearlyTotalRevenue, weeklyTotalRevenue } = trendStats;
 
@@ -308,10 +308,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     validInitialInquiries.forEach(order => {
       const discount = Number(order.discount_amount || 0);
       if (discount > 0) {
-        let invId = '';
-        if (order.notes) {
-          const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
-          if (match && match[1]) invId = match[1];
+        let invId = order.invoice_id;
+        if (!invId && order.notes) {
+          const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+          if (match) invId = match[1];
         }
         if (!invId) invId = `INV-????-${order.id.split('-')[0].toUpperCase()}`;
 
@@ -333,10 +333,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
 
   const filteredTodayTransactions = useMemo(() => {
     return todayTransactions.filter(tx => {
-      let invId = '';
-      if (tx.notes) {
-        const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
-        if (match && match[1]) invId = match[1];
+      let invId = tx.invoice_id;
+      if (!invId && tx.notes) {
+        const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+        if (match) invId = match[1];
       }
       if (!invId) invId = `INV-????-${tx.id.split('-')[0].toUpperCase()}`;
 
@@ -920,10 +920,10 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
                           }
                         }
                         
-                        let invId = '';
-                        if (tx.notes) {
-                          const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
-                          if (match && match[1]) invId = match[1];
+                        let invId = tx.invoice_id;
+                        if (!invId && tx.notes) {
+                          const match = tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || tx.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+                          if (match) invId = match[1];
                         }
                         if (!invId) invId = `INV-????-${tx.id.split('-')[0].toUpperCase()}`;
 

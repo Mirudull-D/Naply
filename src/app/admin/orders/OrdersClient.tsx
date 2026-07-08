@@ -29,15 +29,17 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
   const completedOrders = chronologicallySortedOrders.filter(o => o.status?.toLowerCase() === 'completed');
 
   const ordersWithInvoice = completedOrders.map((order) => {
-    let invoiceString = '';
-    if (order.notes) {
-      const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
+    let invoiceString = order.invoice_id || '';
+    
+    // Fallback if not found in DB (e.g. before backfill)
+    if (!invoiceString && order.notes) {
+      const match = order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\w{4})/i) || order.notes.match(/INVOICE_ID:\s*(INV-\d{4}-\d{4})/i);
       if (match && match[1]) {
         invoiceString = match[1];
       }
     }
     
-    // Fallback if not found in notes (should not happen with new backfill)
+    // Ultimate fallback
     if (!invoiceString) {
       invoiceString = `INV-????-${order.id.split('-')[0].toUpperCase()}`;
     }

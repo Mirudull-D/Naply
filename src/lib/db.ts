@@ -199,6 +199,7 @@ export async function addOrderToDB(order: any) {
     finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
   }
 
+  let generatedInvoiceId = '';
   try {
     const currentYear = new Date().getFullYear();
     const startOfYear = new Date(currentYear, 0, 1).toISOString();
@@ -207,8 +208,8 @@ export async function addOrderToDB(order: any) {
       supabaseAdmin.from('inquiries').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed')
     ]);
     const totalCount = (posCount || 0) + (inqCount || 0);
-    const invId = `INV-${currentYear}-${(totalCount + 1).toString().padStart(4, '0')}`;
-    finalNotes = finalNotes ? `${finalNotes}\nINVOICE_ID: ${invId}` : `INVOICE_ID: ${invId}`;
+    generatedInvoiceId = `INV-${currentYear}-${(totalCount + 1).toString().padStart(4, '0')}`;
+    finalNotes = finalNotes ? `${finalNotes}\nINVOICE_ID: ${generatedInvoiceId}` : `INVOICE_ID: ${generatedInvoiceId}`;
   } catch (err) {
     console.error("Failed to generate INVOICE_ID", err);
   }
@@ -219,6 +220,7 @@ export async function addOrderToDB(order: any) {
       customer_name: order.customerName,
       customer_phone: order.customerPhone,
       notes: finalNotes,
+      invoice_id: generatedInvoiceId || undefined,
       coupon_id: order.couponId,
       discount_amount: order.discountAmount,
       total_amount: order.totalAmount,
@@ -269,6 +271,7 @@ export async function addInquiryToDB(order: any) {
     finalNotes = finalNotes ? `${finalNotes} | Custom Items: ${customItemsText}` : `Custom Items: ${customItemsText}`;
   }
 
+  let generatedInvoiceId = '';
   try {
     const currentYear = new Date().getFullYear();
     const startOfYear = new Date(currentYear, 0, 1).toISOString();
@@ -277,8 +280,8 @@ export async function addInquiryToDB(order: any) {
       supabaseAdmin.from('inquiries').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear).ilike('status', 'Completed')
     ]);
     const totalCount = (posCount || 0) + (inqCount || 0);
-    const invId = `INV-${currentYear}-${(totalCount + 1).toString().padStart(4, '0')}`;
-    finalNotes = finalNotes ? `${finalNotes}\nINVOICE_ID: ${invId}` : `INVOICE_ID: ${invId}`;
+    generatedInvoiceId = `INV-${currentYear}-${(totalCount + 1).toString().padStart(4, '0')}`;
+    finalNotes = finalNotes ? `${finalNotes}\nINVOICE_ID: ${generatedInvoiceId}` : `INVOICE_ID: ${generatedInvoiceId}`;
   } catch (err) {
     console.error("Failed to generate INVOICE_ID", err);
   }

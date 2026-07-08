@@ -166,7 +166,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose, selectedCo
     setIsAddingToCart(true);
     
     const productToAdd = selectedColorImage ? { ...product, thumbnail: selectedColorImage } : product;
-    let variantToAdd = { ...selectedVariant };
+    const variantToAdd = { ...selectedVariant };
     if (selectedColorIndex) {
       variantToAdd.id = `${variantToAdd.id}_color_${selectedColorIndex}`;
       variantToAdd.label = `${variantToAdd.label} (${getColorName(selectedColorIndex)})`;
@@ -184,7 +184,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose, selectedCo
     setIsBuyingNow(true);
     
     const productToAdd = selectedColorImage ? { ...product, thumbnail: selectedColorImage } : product;
-    let variantToAdd = { ...selectedVariant };
+    const variantToAdd = { ...selectedVariant };
     if (selectedColorIndex) {
       variantToAdd.id = `${variantToAdd.id}_color_${selectedColorIndex}`;
       variantToAdd.label = `${variantToAdd.label} (${getColorName(selectedColorIndex)})`;
