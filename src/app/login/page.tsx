@@ -5,13 +5,11 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
 
 export default function LoginPage() {
-  const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
 
   const handleGoogleLogin = async () => {
     try {
@@ -30,10 +28,10 @@ export default function LoginPage() {
     }
   };
 
-  const handleEmailAuth = async (e: React.FormEvent) => {
+  const handleMagicLinkLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      setError('Please enter both email and password');
+    if (!email) {
+      setError('Please enter your email address');
       return;
     }
     
@@ -42,23 +40,14 @@ export default function LoginPage() {
       setError(null);
       setSuccess(null);
       
-      if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        window.location.href = '/user';
-      } else {
-        const { data, error } = await supabase.auth.signUp({ email, password });
-        if (error) throw error;
-        
-        if (data.user?.identities?.length === 0) {
-          setError("Account already exists. Please sign in.");
-        } else if (data.session === null) {
-          setError("Security Alert: Supabase requires Email Confirmation! Please check your inbox or turn off 'Confirm email' in Supabase Settings.");
-        } else {
-          setSuccess("Registration successful! You are now logged in.");
-          setTimeout(() => { window.location.href = '/user'; }, 1000);
-        }
-      }
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) throw error;
+      setSuccess("Magic link sent! Please check your email inbox to sign in.");
     } catch (err: any) {
       setError(err.message || 'An error occurred');
     } finally {
@@ -67,40 +56,40 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center py-12 px-4">
+    <div className="min-h-[70vh] flex items-center justify-center py-12 px-4 bg-gray-50/50">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-xl border border-gray-200 p-8 shadow-sm">
+        <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm transition-all duration-300 hover:shadow-md">
           <div className="text-center mb-8">
-            <div className="w-14 h-14 bg-primary rounded-xl flex items-center justify-center mx-auto mb-4">
+            <div className="w-14 h-14 bg-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-[0_4px_20px_rgba(220,38,38,0.25)]">
               <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m-2 4a2 2 0 012 2m-2-4a2 2 0 012-2m-2 4h.01M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
             </div>
-            <h1 className="text-2xl font-bold text-gray-900">{isLogin ? 'Welcome Back' : 'Create Account'}</h1>
-            <p className="text-gray-500 mt-1">
-              {isLogin ? 'Sign in to your account' : 'Register for wholesale pricing'}
+            <h1 className="text-2xl font-black text-gray-900 tracking-tight">Welcome to Palani Bed House</h1>
+            <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider mt-2">
+              Sign in with Google or Magic Link
             </p>
           </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-100 text-red-600 rounded-lg text-sm font-medium">
-              {error}
+            <div className="mb-4 p-3 bg-red-50 border border-red-100 text-red-650 rounded-xl text-xs font-bold leading-relaxed">
+              ⚠️ {error}
             </div>
           )}
           {success && (
-            <div className="mb-4 p-3 bg-green-50 border border-green-100 text-green-600 rounded-lg text-sm font-medium">
-              {success}
+            <div className="mb-4 p-3 bg-green-50 border border-green-150 text-green-700 rounded-xl text-xs font-bold leading-relaxed">
+              ✨ {success}
             </div>
           )}
 
-          <div className="space-y-4">
+          <div className="space-y-5">
             <button
               onClick={handleGoogleLogin}
               type="button"
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium py-3 px-6 rounded-xl transition-colors disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 text-gray-800 font-extrabold text-sm py-3 px-6 rounded-xl transition-all duration-200 disabled:opacity-50 shadow-sm"
             >
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                 <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                 <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                 <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -109,64 +98,38 @@ export default function LoginPage() {
               {isLoading ? 'Connecting...' : 'Continue with Google'}
             </button>
             
-            <div className="relative flex py-2 items-center">
-              <div className="flex-grow border-t border-gray-300"></div>
-              <span className="flex-shrink-0 mx-4 text-gray-400 text-sm">or</span>
-              <div className="flex-grow border-t border-gray-300"></div>
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-gray-200"></div>
+              <span className="flex-shrink-0 mx-4 text-gray-400 text-xs font-bold uppercase tracking-widest">or</span>
+              <div className="flex-grow border-t border-gray-200"></div>
             </div>
 
-            <form onSubmit={handleEmailAuth} className="space-y-4">
+            <form onSubmit={handleMagicLinkLogin} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Email Address</label>
                 <input 
                   type="email" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-sm"
-                  placeholder="admin@gmail.com"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-all text-sm font-medium"
+                  placeholder="name@gmail.com"
                   required
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                <input 
-                  type="password" 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-sm"
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
+              
               <button 
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3 px-6 rounded-xl transition-colors disabled:opacity-50 mt-2 shadow-sm"
+                className="w-full bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-extrabold text-sm py-3 px-6 rounded-xl transition-all duration-200 disabled:opacity-50 shadow-md shadow-red-600/10 flex items-center justify-center gap-2"
               >
-                {isLoading ? 'Processing...' : (isLogin ? 'Sign In with Email' : 'Create Account')}
+                {isLoading ? 'Sending Link...' : 'Send Magic Link ✨'}
               </button>
             </form>
           </div>
-
-          <div className="mt-6 text-center text-sm text-gray-500">
-            {isLogin ? (
-              <>Don&apos;t have an account?{' '}
-                <button type="button" onClick={() => { setIsLogin(false); setError(null); setSuccess(null); }} className="text-primary hover:text-primary-dark font-semibold">
-                  Register
-                </button>
-              </>
-            ) : (
-              <>Already have an account?{' '}
-                <button type="button" onClick={() => { setIsLogin(true); setError(null); setSuccess(null); }} className="text-primary hover:text-primary-dark font-semibold">
-                  Sign In
-                </button>
-              </>
-            )}
-          </div>
           
-          <div className="mt-8 pt-6 border-t border-gray-100 text-center">
-            <Link href="/" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">
-              Back to Home
+          <div className="mt-8 pt-6 border-t border-gray-200 text-center">
+            <Link href="/" className="text-xs font-bold text-slate-500 hover:text-slate-800 tracking-wider uppercase transition-colors">
+              ← Back to Home
             </Link>
           </div>
         </div>
