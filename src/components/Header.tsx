@@ -201,17 +201,18 @@ export default function Header() {
                 <div className="relative">
                   <input
                     type="text"
-                    placeholder="Search products..."
+                    placeholder="Type here to search products..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-gray-50 text-xs md:text-sm text-gray-900 rounded-xl px-3 md:px-4 py-2.5 md:py-3 pr-8 md:pr-10 border border-transparent focus:border-red-200 focus:bg-white focus:ring-4 focus:ring-red-50 outline-none transition-all"
+                    className="w-full bg-gray-200 text-xs md:text-sm text-gray-900 placeholder-gray-500 font-medium rounded-xl px-3 md:px-4 py-2.5 md:py-3 pr-20 md:pr-24 border border-transparent focus:border-red-200 focus:bg-white focus:ring-4 focus:ring-red-50 outline-none transition-all shadow-inner"
                   />
                   <button
                     type="submit"
-                    className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary transition-colors"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 bg-primary hover:bg-primary-dark text-white text-[10px] md:text-xs font-bold px-3 py-1.5 md:py-2 rounded-lg transition-colors flex items-center gap-1"
                   >
+                    <span>Search</span>
                     <svg
-                      className="w-4 h-4 md:w-5 md:h-5"
+                      className="w-3 h-3 md:w-4 md:h-4 hidden sm:block"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -255,26 +256,29 @@ export default function Header() {
 
             <Link
               href="/cart"
-              className="relative p-2 hover:bg-gray-100 rounded-full transition-colors"
+              className="relative flex items-center gap-1.5 p-2 hover:bg-gray-100 rounded-xl transition-colors"
             >
-              <svg
-                className="w-5 h-5 md:w-6 md:h-6 text-gray-700"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"
-                />
-              </svg>
-              {isClient && cartTotal > 0 && (
-                <span className="absolute -top-1 -right-1 bg-primary text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
-                  {cartTotal > 99 ? "99+" : cartTotal}
-                </span>
-              )}
+              <span className="font-extrabold text-sm text-gray-700 uppercase tracking-wider block">Cart</span>
+              <div className="relative">
+                <svg
+                  className="w-5 h-5 md:w-6 md:h-6 text-gray-700"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"
+                  />
+                </svg>
+                {isClient && cartTotal > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-primary text-white text-[10px] md:text-xs w-4 h-4 md:w-5 md:h-5 rounded-full flex items-center justify-center font-bold shadow-sm">
+                    {cartTotal > 99 ? "99+" : cartTotal}
+                  </span>
+                )}
+              </div>
             </Link>
             {isClient && user ? (
               <div className="hidden md:flex items-center gap-3">

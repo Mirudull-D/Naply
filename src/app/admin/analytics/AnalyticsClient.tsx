@@ -15,6 +15,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
   const [isTopProductModalOpen, setIsTopProductModalOpen] = useState(false);
   const [todaySearch, setTodaySearch] = useState('');
   const [couponSearch, setCouponSearch] = useState('');
+  const [productSearch, setProductSearch] = useState('');
   const [selectedMetric, setSelectedMetric] = useState<{
     title: string;
     value: string;
@@ -158,11 +159,15 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
 
     const topProduct = topItems.length > 0 ? topItems[0].name : 'None';
     const maxItemRev = topItems.length > 0 ? topItems[0].revenue : 1;
+    
+    const allProductsList = Object.keys(productRevenue)
+      .map(k => ({ name: k, ...productRevenue[k] }))
+      .sort((a, b) => b.revenue - a.revenue);
 
-    return { totalRevenue, completedBills, offlineBills, onlineBills, offlineBillsCount, onlineBillsCount, totalItemsSold, avgOrderValue, topProduct, topItems, maxItemRev };
+    return { totalRevenue, completedBills, offlineBills, onlineBills, offlineBillsCount, onlineBillsCount, totalItemsSold, avgOrderValue, topProduct, topItems, maxItemRev, allProductsList };
   }, [filteredInquiries]);
 
-  const { totalRevenue, completedBills, offlineBills, onlineBills, offlineBillsCount, onlineBillsCount, totalItemsSold, avgOrderValue, topProduct, topItems, maxItemRev } = stats;
+  const { totalRevenue, completedBills, offlineBills, onlineBills, offlineBillsCount, onlineBillsCount, totalItemsSold, avgOrderValue, topProduct, topItems, maxItemRev, allProductsList } = stats;
 
 
   const todayStats = useMemo(() => {
@@ -403,7 +408,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
 
         {/* Tabs */}
         <div className="flex items-center gap-6 md:gap-8 border-b border-slate-200 mb-8 px-1 overflow-x-auto whitespace-nowrap scrollbar-none">
-          {['REVENUE', "TODAY'S SALES", 'COUPONS'].map(t => (
+          {['REVENUE', "TODAY'S SALES", 'PRODUCTS', 'COUPONS'].map(t => (
             <button
               key={t}
               onClick={() => {
@@ -1028,6 +1033,79 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
             </div>
           </div>
           </>
+        )}
+
+        {/* PRODUCTS TAB */}
+        {activeTab === 'PRODUCTS' && (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full mb-8">
+            <div className="p-4 md:p-6 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <h2 className="text-base font-black text-slate-800">Product Sales Leaderboard</h2>
+              <div className="relative w-full md:w-64">
+                <input
+                  type="text"
+                  placeholder="Search product..."
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 pl-9 text-xs font-semibold focus:outline-none focus:border-red-300 focus:ring-2 focus:ring-red-50"
+                />
+                <svg className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+            </div>
+            
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[700px]">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-100">
+                    <th className="py-3 px-6 text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap">Rank</th>
+                    <th className="py-3 px-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">Product Name</th>
+                    <th className="py-3 px-6 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right whitespace-nowrap">Qty Sold</th>
+                    <th className="py-3 px-6 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right whitespace-nowrap">Revenue</th>
+                    <th className="py-3 px-6 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right w-48">Market Share</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {allProductsList
+                    .filter(p => p.name.toLowerCase().includes(productSearch.toLowerCase()))
+                    .map((item, idx) => {
+                      const marketShare = totalRevenue > 0 ? ((item.revenue / totalRevenue) * 100).toFixed(1) : '0.0';
+                      return (
+                        <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="py-3 px-6">
+                            <span className="text-xs font-bold text-slate-900">{idx + 1}</span>
+                          </td>
+                          <td className="py-3 px-6">
+                            <span className="text-xs font-bold text-slate-800">{item.name}</span>
+                          </td>
+                          <td className="py-3 px-6 text-right">
+                            <span className="text-xs font-bold text-slate-700">{item.qty} pcs</span>
+                          </td>
+                          <td className="py-3 px-6 text-right">
+                            <span className="text-xs font-black text-[#dc2626]">₹{item.revenue.toLocaleString('en-IN')}</span>
+                          </td>
+                          <td className="py-3 px-6">
+                            <div className="flex items-center justify-end gap-2">
+                              <div className="w-24 bg-slate-100 h-1.5 rounded-full overflow-hidden flex-shrink-0">
+                                <div className="bg-[#dc2626] h-1.5 rounded-full" style={{ width: `${marketShare}%` }}></div>
+                              </div>
+                              <span className="text-[10px] font-bold text-slate-500 w-8 text-right">{marketShare}%</span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                  })}
+                  {allProductsList.filter(p => p.name.toLowerCase().includes(productSearch.toLowerCase())).length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-500 font-medium text-xs">
+                        No products found matching your search.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
 
         {/* COUPONS TAB */}
