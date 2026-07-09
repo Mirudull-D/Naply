@@ -69,7 +69,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const subtotal = totalAmount + discountAmount;
 
   // Parser helper to extract custom items from notes safely
-  const parseCustomItems = (notes: string) => {
+  const parseCustomItems = (notes: string, hasDbItems: boolean) => {
     if (!notes) return [];
     const items: any[] = [];
     
@@ -96,7 +96,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
     }
 
     // 2. Fallback to parse WhatsApp template
-    if (notes.includes("Items Ordered:") || notes.includes("ITEMS ORDERED:")) {
+    if (!hasDbItems && (notes.includes("Items Ordered:") || notes.includes("ITEMS ORDERED:") || notes.includes("*Items:*"))) {
       const lines = notes.split("\n");
       let inItemsSection = false;
       let currentItem: any = null;
@@ -164,7 +164,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   };
 
   const dbItems = order.order_items || [];
-  const customItems = parseCustomItems(order.notes);
+  const customItems = parseCustomItems(order.notes, dbItems.length > 0);
 
   // Merge items safely preventing duplicates
   const allItems = [...dbItems];

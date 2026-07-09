@@ -89,7 +89,9 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: any[
 
   const isExpired = (dateString: string) => {
     if (!dateString) return false;
-    return new Date(dateString) < new Date();
+    const expiry = new Date(dateString);
+    expiry.setHours(23, 59, 59, 999);
+    return expiry < new Date();
   };
 
   return (
@@ -175,6 +177,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: any[
                 <input
                   type="date"
                   value={expiryDate}
+                  min={new Date().toISOString().split('T')[0]}
                   onChange={e => setExpiryDate(e.target.value)}
                   className="w-full bg-gray-50 border-0 rounded-xl px-4 py-3.5 text-sm font-bold focus:ring-2 focus:ring-red-500/20 outline-none text-gray-700"
                 />

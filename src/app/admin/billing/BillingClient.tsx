@@ -52,6 +52,7 @@ export default function BillingClient() {
   const [modalSearchQuery, setModalSearchQuery] = useState('');
   const [modalSelectedSizeName, setModalSelectedSizeName] = useState<string>('');
   const [modalSelectedVariantId, setModalSelectedVariantId] = useState<string>('');
+  const [modalSelectedColor, setModalSelectedColor] = useState<string>('');
 
   // Fetch products and coupons on mount
   useEffect(() => {
@@ -106,7 +107,17 @@ export default function BillingClient() {
           .eq('is_active', true);
         
         if (coupons) {
-          setDbCoupons(coupons);
+          const now = new Date();
+          const validCoupons = coupons.filter((c: any) => {
+            if (c.expiry_date) {
+              const expiry = new Date(c.expiry_date);
+              expiry.setHours(23, 59, 59, 999);
+              if (expiry < now) return false;
+            }
+            if (c.usage_limit && c.usage_count !== null && c.usage_count >= c.usage_limit) return false;
+            return true;
+          });
+          setDbCoupons(validCoupons);
         }
       } catch (err) {
         console.error('Error fetching billing data:', err);
@@ -141,9 +152,10 @@ export default function BillingClient() {
   };
 
   // Batch update helper for product catalog selections to avoid asynchronous state race conditions
-  const selectProductVariant = (index: number, productName: string, variant: any, productId: string, imageUrl?: string) => {
+  const selectProductVariant = (index: number, productName: string, variant: any, productId: string, imageUrl?: string, color?: string) => {
     // Format name and dimensions on separate lines (\n)
-    const displayName = `${productName}\n${variant.size_name} (${variant.dimensions})`;
+    const colorStr = color ? ` - Color: ${color}` : '';
+    const displayName = `${productName}${colorStr}\n${variant.size_name} (${variant.dimensions})`;
     const newItems = [...items];
     newItems[index] = {
       ...newItems[index],
@@ -170,6 +182,7 @@ export default function BillingClient() {
     setModalSearchQuery('');
     setModalSelectedSizeName('');
     setModalSelectedVariantId('');
+    setModalSelectedColor('');
     setIsModalOpen(true);
   };
 
@@ -182,6 +195,7 @@ export default function BillingClient() {
     setModalSearchQuery('');
     setModalSelectedSizeName('');
     setModalSelectedVariantId('');
+    setModalSelectedColor('');
   };
 
   const handleModalBack = () => {
@@ -906,6 +920,7 @@ export default function BillingClient() {
                               setModalSelectedProduct(prod);
                               setModalSelectedSizeName('');
                               setModalSelectedVariantId('');
+                              setModalSelectedColor('');
                               setModalStep('variant');
                             }}
                             className="w-full text-left p-4 border border-gray-200 hover:border-primary hover:bg-red-50/10 rounded-xl transition-all flex justify-between items-center group font-bold text-gray-700 text-sm"
@@ -964,6 +979,27 @@ export default function BillingClient() {
                         </div>
                       )}
 
+                      {modalSelectedVariantId && modalSelectedProduct?.category.toLowerCase() === 'bedspreads' && (
+                        <div className="animate-fade-in mt-4">
+                          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">3. Select Color (Optional)</label>
+                          <select
+                            value={modalSelectedColor}
+                            onChange={(e) => setModalSelectedColor(e.target.value)}
+                            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 text-sm font-bold text-gray-800 focus:ring-2 focus:ring-red-500/20 outline-none transition-all"
+                          >
+                            <option value="">-- Choose Color --</option>
+                            <option value="Aqua Blue">Aqua Blue</option>
+                            <option value="Tan">Tan</option>
+                            <option value="Olive Green">Olive Green</option>
+                            <option value="Blue">Blue</option>
+                            <option value="Sky Blue">Sky Blue</option>
+                            <option value="Lavender">Lavender</option>
+                            <option value="Light Green">Light Green</option>
+                            <option value="Yellow">Yellow</option>
+                          </select>
+                        </div>
+                      )}
+
                       <div className="pt-2 border-t border-gray-100 mt-4">
                         <button
                           type="button"
@@ -971,7 +1007,7 @@ export default function BillingClient() {
                           onClick={() => {
                             const variant = modalSelectedProduct.variants.find(v => v.id === modalSelectedVariantId);
                             if (variant && modalItemIndex !== null && modalSelectedProduct) {
-                              selectProductVariant(modalItemIndex, modalSelectedProduct.name, variant, modalSelectedProduct.id, modalSelectedProduct.imageUrl);
+                              selectProductVariant(modalItemIndex, modalSelectedProduct.name, variant, modalSelectedProduct.id, modalSelectedProduct.imageUrl, modalSelectedColor);
                             }
                             closeModal();
                           }}

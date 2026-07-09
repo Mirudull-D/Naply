@@ -43,7 +43,7 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm">
+    <header className="sticky top-0 z-50 bg-white shadow-sm print:hidden">
       <div className="bg-primary text-white text-xs md:text-sm">
         <div className="container-main flex items-center justify-between py-1.5 md:py-2">
           <div className="flex items-center gap-1 md:gap-2">
