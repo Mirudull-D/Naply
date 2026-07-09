@@ -255,7 +255,7 @@ export default function Header() {
             </div>
 
             <Link
-              href="/cart"
+              href={isClient && !user ? "/login?redirect=/cart" : "/cart"}
               className="relative flex items-center gap-1.5 p-2 hover:bg-gray-100 rounded-xl transition-colors"
             >
               <span className="font-extrabold text-sm text-gray-700 uppercase tracking-wider block">Cart</span>

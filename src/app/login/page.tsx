@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
 
 export default function LoginPage() {
+  console.log('LoginPage loaded - cache bust');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -15,10 +16,13 @@ export default function LoginPage() {
     try {
       setIsLoading(true);
       setError(null);
+      const params = new URLSearchParams(window.location.search);
+      const nextPath = params.get('redirect') || params.get('next') || '/cart';
+      
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
         },
       });
       if (error) throw error;
@@ -40,10 +44,13 @@ export default function LoginPage() {
       setError(null);
       setSuccess(null);
       
+      const params = new URLSearchParams(window.location.search);
+      const nextPath = params.get('redirect') || params.get('next') || '/cart';
+
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
         },
       });
       if (error) throw error;
@@ -60,10 +67,16 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm transition-all duration-300 hover:shadow-md">
           <div className="text-center mb-8">
-            <div className="w-14 h-14 bg-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-[0_4px_20px_rgba(220,38,38,0.25)]">
-              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m-2 4a2 2 0 012 2m-2-4a2 2 0 012-2m-2 4h.01M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
+            {/* Logo Section */}
+            <div className="flex justify-center mb-6">
+              <div className="flex flex-col items-center justify-center">
+                <span className="font-playfair text-4xl font-black text-[#da2128] leading-none tracking-tight">
+                  Palani
+                </span>
+                <span className="text-xs font-bold text-gray-500 tracking-[0.25em] uppercase leading-none mt-2">
+                  Bed House
+                </span>
+              </div>
             </div>
             <h1 className="text-2xl font-black text-gray-900 tracking-tight">Welcome to Palani Bed House</h1>
             <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider mt-2">

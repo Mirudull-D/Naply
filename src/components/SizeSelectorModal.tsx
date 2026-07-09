@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { type Product, type Size } from '@/types';
 import { useCart } from '@/context/CartContext';
+import { useUserStore } from '@/store/userStore';
 import { getColorName } from '@/lib/colors';
 
 interface SizeSelectorModalProps {
@@ -18,6 +19,7 @@ interface SizeSelectorModalProps {
 
 export default function SizeSelectorModal({ product, isOpen, onClose, selectedColorImage, selectedColorIndex }: SizeSelectorModalProps) {
   const { addItem } = useCart();
+  const { user } = useUserStore();
   const router = useRouter();
   const discount = product.discount ?? 0;
 
@@ -192,7 +194,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose, selectedCo
 
     setTimeout(() => {
       addItem(productToAdd, variantToAdd as Size, quantity);
-      router.push('/cart');
+      router.push(user ? '/cart' : '/login?redirect=/cart');
     }, 600);
   };
 
@@ -212,7 +214,7 @@ export default function SizeSelectorModal({ product, isOpen, onClose, selectedCo
           </p>
           <div className="space-y-3">
             <button
-              onClick={() => { router.push('/cart'); }}
+              onClick={() => { router.push(user ? '/cart' : '/login?redirect=/cart'); }}
               className="w-full bg-[#da2128] hover:bg-red-700 text-white shadow-lg shadow-red-200 font-bold py-3.5 px-4 rounded-xl transition-all active:scale-95"
             >
               View Cart & Checkout
