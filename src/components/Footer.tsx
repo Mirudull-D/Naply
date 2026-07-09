@@ -13,7 +13,7 @@ export default function Footer() {
   const isHomePage = pathname === '/';
   
   return (
-    <footer className="bg-gray-950 text-white">
+    <footer className="bg-gray-950 text-white print:text-black">
       {isHomePage && (
         <div className="container-main py-12 md:py-16">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
@@ -84,20 +84,20 @@ export default function Footer() {
         </div>
       )}
 
-      <div className="border-t border-white/10">
-        <div className="w-full px-6 md:px-12 py-5 grid grid-cols-1 md:grid-cols-3 items-center justify-between gap-4">
-          <p className="text-gray-400 text-[11px] font-bold tracking-wider text-center md:text-left">
+      <div className="border-t border-white/10 print:border-gray-200">
+        <div className="w-full px-6 md:px-12 py-5 print:py-2 grid grid-cols-1 md:grid-cols-3 print:grid-cols-3 items-center justify-between gap-4 print:gap-2">
+          <p className="text-gray-400 print:text-gray-500 text-[11px] font-bold tracking-wider text-center md:text-left print:text-left">
             &copy; 2026 ALL RIGHTS RESERVED. PALANI BED HOUSE.
           </p>
-          <p className="text-gray-400 text-[11px] text-center font-bold tracking-wider uppercase">
+          <p className="text-gray-400 print:text-gray-500 text-[11px] text-center font-bold tracking-wider uppercase">
             POWERED BY{' '}
-            <a href="https://www.cenexasystems.com/" target="_blank" rel="noopener noreferrer" className="text-primary font-black hover:text-red-500 transition-colors">
+            <a href="https://www.cenexasystems.com/" target="_blank" rel="noopener noreferrer" className="text-primary font-black hover:text-red-500 print:text-gray-700 transition-colors">
               CENEXA SYSTEMS
             </a>{' '}
             &copy;2026
           </p>
-          <p className="text-primary text-[11px] text-center md:text-right font-black italic tracking-widest uppercase flex items-center justify-center md:justify-end gap-1">
-            <span className="text-primary font-black">•</span> PREMIUM SLEEP EXPERIENCES.
+          <p className="text-primary print:text-gray-600 text-[11px] text-center md:text-right print:text-right font-black italic tracking-widest uppercase flex items-center justify-center md:justify-end print:justify-end gap-1">
+            <span className="text-primary print:text-gray-600 font-black">•</span> PREMIUM SLEEP EXPERIENCES.
           </p>
         </div>
       </div>

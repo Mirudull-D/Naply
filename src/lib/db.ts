@@ -247,6 +247,22 @@ export async function addOrderToDB(order: any) {
     if (itemsError) throw new Error(itemsError.message);
   }
 
+  if (order.couponId) {
+    try {
+      const { data: coupon } = await supabaseAdmin.from('coupons').select('usage_count, usage_limit').eq('id', order.couponId).single();
+      if (coupon) {
+        const newUsageCount = (coupon.usage_count || 0) + 1;
+        const updates: any = { usage_count: newUsageCount };
+        if (coupon.usage_limit && newUsageCount >= coupon.usage_limit) {
+          updates.is_active = false;
+        }
+        await supabaseAdmin.from('coupons').update(updates).eq('id', order.couponId);
+      }
+    } catch (err) {
+      console.error('Failed to update coupon usage:', err);
+    }
+  }
+
   return newOrder;
 }
 
@@ -310,6 +326,22 @@ export async function addInquiryToDB(order: any) {
 
     const { error: itemsError } = await supabaseAdmin.from('inquiry_items').insert(itemsToInsert);
     if (itemsError) throw new Error(itemsError.message);
+  }
+
+  if (order.couponId) {
+    try {
+      const { data: coupon } = await supabaseAdmin.from('coupons').select('usage_count, usage_limit').eq('id', order.couponId).single();
+      if (coupon) {
+        const newUsageCount = (coupon.usage_count || 0) + 1;
+        const updates: any = { usage_count: newUsageCount };
+        if (coupon.usage_limit && newUsageCount >= coupon.usage_limit) {
+          updates.is_active = false;
+        }
+        await supabaseAdmin.from('coupons').update(updates).eq('id', order.couponId);
+      }
+    } catch (err) {
+      console.error('Failed to update coupon usage:', err);
+    }
   }
 
   return inquiry;

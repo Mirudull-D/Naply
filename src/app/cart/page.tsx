@@ -256,23 +256,28 @@ export default function CartPage() {
       };
     });
 
+    message += `*Billing Summary:*\n`;
+    message += `${e.dollar} *Subtotal:* \u20B9${totalPrice.toLocaleString("en-IN")}\n`;
+    
     if (appliedCoupon) {
-      message += `${e.ticket} *Coupon Applied:* ${appliedCoupon.code} (-\u20B9${appliedCoupon.discountAmount.toLocaleString("en-IN")})\n`;
+      message += `${e.ticket} *Coupon Applied (${appliedCoupon.code}):* -\u20B9${appliedCoupon.discountAmount.toLocaleString("en-IN")}\n`;
     }
     
     if (hasCustomItems) {
-      const catalogTotal = items
-        .filter((item) => item.selectedSize.label !== "Custom Size")
-        .reduce((sum, item) => sum + item.selectedSize.price * item.quantity, 0);
-      const finalCatalogTotal = catalogTotal - (appliedCoupon ? appliedCoupon.discountAmount : 0);
+      const finalCatalogTotal = totalPrice - (appliedCoupon ? appliedCoupon.discountAmount : 0);
       if (finalCatalogTotal > 0) {
         message += `${e.money} *Total Amount:* \u20B9${finalCatalogTotal.toLocaleString("en-IN")} + Custom (Rate will be discussed by Admin)\n\n`;
       } else {
         message += `${e.money} *Total Amount:* Custom (Rate will be discussed by Admin)\n\n`;
       }
-      message += `${e.truck} Please let me know the pricing and next steps for my custom order! ${e.sparkle}`;
+      message += `${e.truck} *Delivery Details:* Delivery charges may apply based on location.\n`;
+      message += `${e.phone} *GPay Number:* 8610710434\n\n`;
+      message += `Please let me know the pricing and next steps for my custom order! ${e.sparkle}`;
     } else {
-      message += `${e.money} *Total Amount:* \u20B9${finalTotalPrice.toLocaleString("en-IN")}\n\n${e.truck} Please let me know the delivery details and next steps! ${e.sparkle}`;
+      message += `${e.money} *Total Amount:* \u20B9${finalTotalPrice.toLocaleString("en-IN")}\n\n`;
+      message += `${e.truck} *Delivery Details:* Delivery charges may apply based on location.\n`;
+      message += `${e.phone} *GPay Number:* 8610710434\n\n`;
+      message += `Please let me know the delivery details and next steps! ${e.sparkle}`;
     }
 
     const orderData = {

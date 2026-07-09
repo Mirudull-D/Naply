@@ -186,13 +186,14 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
       <style>{`
         @media print {
           @page {
-            margin: 10mm;
+            margin: 5mm;
           }
           body {
             background-color: white !important;
             color: black !important;
             padding: 0 !important;
             margin: 0 !important;
+            zoom: 0.92;
           }
         }
       `}</style>
@@ -227,12 +228,12 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
       <div className="w-full max-w-3xl bg-white border border-gray-200 rounded-2xl shadow-xl print:shadow-none print:border-none print:rounded-none overflow-hidden">
         
         {/* Header Section */}
-        <div className="bg-[#fdfaf9] border-b border-gray-200 p-8 sm:p-12 print:p-6 flex flex-col items-center text-center">
+        <div className="bg-[#fdfaf9] border-b border-gray-200 p-8 sm:p-12 print:p-4 flex flex-col items-center text-center">
           <h1 className="text-3xl font-black text-gray-900 tracking-tight">Palani Bed House</h1>
           <p className="text-xs text-[#DA2128] font-bold tracking-wider mt-1 mb-4">INVOICE: {order.invoice_id || order.id}</p>
           
           <div className="flex flex-col items-center gap-2 text-sm text-gray-600 font-semibold">
-            <div className="text-center max-w-md leading-relaxed">
+            <div className="text-center w-full leading-relaxed">
               <span className="inline-block text-[#DA2128] mr-1.5 align-middle -mt-0.5">
                 <MapPin className="w-3.5 h-3.5" />
               </span>
@@ -246,7 +247,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
 
         {/* Invoice Meta Data */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 p-8 sm:p-12 print:p-6 border-b border-gray-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 p-8 sm:p-12 print:p-4 print:gap-4 border-b border-gray-100">
           <div>
             <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-3">Billed To</h3>
             <p className="text-base font-bold text-gray-900">{order.customer_name || "Guest Customer"}</p>
@@ -256,25 +257,27 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           </div>
           <div className="sm:text-right flex flex-col sm:items-end">
             <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-3 self-start sm:self-auto">Order Details</h3>
-            <div className="inline-block text-left text-sm space-y-1">
-              <div className="flex gap-2">
-                <span className="text-gray-400 font-bold w-12 text-left sm:text-right">Date:</span>
-                <span className="text-gray-900 font-black">{new Date(order.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
-              </div>
-              <div className="flex gap-2">
-                <span className="text-gray-400 font-bold w-12 text-left sm:text-right">Time:</span>
-                <span className="text-gray-900 font-black">{new Date(order.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
-              </div>
-              <div className="flex gap-2">
-                <span className="text-gray-400 font-bold w-12 text-left sm:text-right">Status:</span>
-                <span className="text-gray-900 font-black uppercase">{order.status || 'SALE'}</span>
+            <div className="inline-block text-left text-sm">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 justify-start sm:justify-end">
+                <div className="flex gap-1.5">
+                  <span className="text-gray-400 font-bold">Date:</span>
+                  <span className="text-gray-900 font-black">{new Date(order.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                </div>
+                <div className="flex gap-1.5">
+                  <span className="text-gray-400 font-bold">Time:</span>
+                  <span className="text-gray-900 font-black">{new Date(order.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+                <div className="flex gap-1.5">
+                  <span className="text-gray-400 font-bold">Status:</span>
+                  <span className="text-gray-900 font-black uppercase">{order.status || 'SALE'}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Items Table */}
-        <div className="p-8 sm:p-12 print:py-4 print:px-6">
+        <div className="p-8 sm:p-12 print:py-2 print:px-4">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b-2 border-gray-200">
@@ -349,7 +352,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         })()}
 
         {/* Totals Section */}
-        <div className="bg-[#fdfaf9] border-t border-gray-200 p-8 sm:p-12 print:p-6 flex justify-end">
+        <div className="bg-[#fdfaf9] border-t border-gray-200 p-8 sm:p-12 print:p-4 flex justify-end">
             <div className="w-full sm:w-1/2 space-y-3">
               {(discountAmount > 0) && (
                 <div className="flex justify-between items-center text-sm">
@@ -375,7 +378,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
         
         {/* Footer */}
-        <div className="border-t border-gray-100 p-6 print:p-4 text-center bg-gray-50 flex flex-col items-center justify-center gap-1.5">
+        <div className="border-t border-gray-100 p-6 print:p-2 text-center bg-gray-50 flex flex-col items-center justify-center gap-1.5">
           <p className="text-xs font-bold text-[#DA2128] tracking-wider uppercase">Thank you for shopping!</p>
           <p className="text-[9px] font-bold text-gray-400 uppercase tracking-[0.15em]">Palani Bed House</p>
         </div>
