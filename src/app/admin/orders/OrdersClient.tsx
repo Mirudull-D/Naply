@@ -228,7 +228,14 @@ export default function OrdersClient({ initialOrders }: { initialOrders: any[] }
                   const type = getBillType(order.notes);
                   return (
                     <tr key={`${order.id}-${i}`} className="hover:bg-red-50/30 transition-colors">
-                      <td className="p-5 text-xs font-bold text-red-600">{order.invoiceString}</td>
+                      <td className="p-5 text-xs font-bold text-red-600">
+                        <div className="flex items-center gap-2">
+                          <span>{order.invoiceString}</span>
+                          <Link href={`/invoice/${order.id}`} target="_blank" className="p-1.5 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-md transition-colors" title="View Invoice">
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                          </Link>
+                        </div>
+                      </td>
                       <td className="p-5 text-xs font-bold text-gray-800">{order.customer_name || 'Walk-in Customer'}</td>
                       <td className="p-5 text-xs font-semibold text-gray-600">{order.customer_phone || '-'}</td>
                       <td className="p-5">

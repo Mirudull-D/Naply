@@ -238,7 +238,9 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: any[
                       {coupon.percentage}% off {coupon.min_order_value ? `· min ₹${coupon.min_order_value}` : ''}
                     </p>
                     <p className="text-[10px] font-semibold text-gray-400 mt-1">
-                      Used {coupon.usage_count || 0} times · {coupon.expiry_date ? `expires ${formatDate(coupon.expiry_date)}` : 'No expiry'}
+                      {coupon.usage_limit 
+                        ? `${Math.max(0, coupon.usage_limit - (coupon.usage_count || 0))} remaining` 
+                        : `Used ${coupon.usage_count || 0} times`} · {coupon.expiry_date ? `expires ${formatDate(coupon.expiry_date)}` : 'No expiry'}
                     </p>
                     {expired && (
                       <p className="text-[10px] font-extrabold text-red-500 mt-0.5">Expired</p>
