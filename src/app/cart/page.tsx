@@ -192,7 +192,7 @@ export default function CartPage() {
     setIsPlacingOrder(true);
 
     const phoneNumber =
-      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "917904199050";
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "917200377455";
 
     // Use BMP-range or well-supported supplementary emoji only
     const e = {

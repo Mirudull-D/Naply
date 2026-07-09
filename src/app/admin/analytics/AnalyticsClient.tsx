@@ -310,7 +310,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     const coupons: any[] = [];
     let totalDiscountGiven = 0;
     
-    validInitialInquiries.forEach(order => {
+    filteredInquiries.forEach(order => {
       const discount = Number(order.discount_amount || 0);
       if (discount > 0) {
         let invId = order.invoice_id;
@@ -334,7 +334,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
     const avgDiscountPerOrder = discountedOrders > 0 ? Math.round(totalDiscountGiven / discountedOrders) : 0;
 
     return { coupons, totalDiscountGiven, discountedOrders, avgDiscountPerOrder };
-  }, [validInitialInquiries]);
+  }, [filteredInquiries]);
 
   const filteredTodayTransactions = useMemo(() => {
     return todayTransactions.filter(tx => {
@@ -360,7 +360,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
       const query = couponSearch.toLowerCase();
       return id.includes(query) || mobile.includes(query) || String(c.total).includes(query) || String(c.discount).includes(query);
     });
-  }, [couponSearch]);
+  }, [couponData.coupons, couponSearch]);
 
   return (
     <div className="font-sans flex flex-col h-full w-full">
@@ -374,35 +374,33 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
           </div>
           
           <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
-            {activeTab === 'REVENUE' && (
-              <>
-                <div className="flex flex-wrap items-center bg-white rounded-2xl md:rounded-full border border-slate-200 p-1 shadow-sm text-xs font-bold text-slate-600 gap-1 w-full md:w-auto">
-                  <span className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-slate-400">Period:</span>
-                  {['ALL TIME', 'TODAY', 'THIS WEEK', 'THIS MONTH', 'THIS YEAR', 'CUSTOM'].map(p => (
-                    <button
-                      key={p}
-                      onClick={() => setPeriod(p === 'ALL TIME' ? 'All Time' : p === 'TODAY' ? 'Today' : p === 'THIS WEEK' ? 'This Week' : p === 'THIS MONTH' ? 'This Month' : p === 'THIS YEAR' ? 'This Year' : 'Custom')}
-                      className={`px-4 py-1.5 rounded-full transition-colors ${
-                        period.toUpperCase() === p 
-                          ? 'bg-[#dc2626] text-white' 
-                          : 'hover:bg-slate-100'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
+            <>
+              <div className="flex flex-wrap items-center bg-white rounded-2xl md:rounded-full border border-slate-200 p-1 shadow-sm text-xs font-bold text-slate-600 gap-1 w-full md:w-auto">
+                <span className="px-3 py-1.5 text-[10px] uppercase tracking-wider text-slate-400">Period:</span>
+                {['ALL TIME', 'TODAY', 'THIS WEEK', 'THIS MONTH', 'THIS YEAR', 'CUSTOM'].map(p => (
+                  <button
+                    key={p}
+                    onClick={() => setPeriod(p === 'ALL TIME' ? 'All Time' : p === 'TODAY' ? 'Today' : p === 'THIS WEEK' ? 'This Week' : p === 'THIS MONTH' ? 'This Month' : p === 'THIS YEAR' ? 'This Year' : 'Custom')}
+                    className={`px-4 py-1.5 rounded-full transition-colors ${
+                      period.toUpperCase() === p 
+                        ? 'bg-[#dc2626] text-white' 
+                        : 'hover:bg-slate-100'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
 
-                {period === 'Custom' && (
-                  <div className="flex flex-wrap items-center bg-white rounded-2xl md:rounded-full border border-slate-200 px-4 py-2 shadow-sm text-xs font-bold text-slate-700 gap-2 w-full md:w-auto">
-                    <span className="text-[10px] uppercase tracking-wider text-slate-400 mr-2">FROM:</span>
-                    <input type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)} className="outline-none bg-transparent" />
-                    <span className="text-[10px] uppercase tracking-wider text-slate-400 mx-3">TO:</span>
-                    <input type="date" value={customTo} onChange={e => setCustomTo(e.target.value)} className="outline-none bg-transparent" />
-                  </div>
-                )}
-              </>
-            )}
+              {period === 'Custom' && (
+                <div className="flex flex-wrap items-center bg-white rounded-2xl md:rounded-full border border-slate-200 px-4 py-2 shadow-sm text-xs font-bold text-slate-700 gap-2 w-full md:w-auto">
+                  <span className="text-[10px] uppercase tracking-wider text-slate-400 mr-2">FROM:</span>
+                  <input type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)} className="outline-none bg-transparent" />
+                  <span className="text-[10px] uppercase tracking-wider text-slate-400 mx-3">TO:</span>
+                  <input type="date" value={customTo} onChange={e => setCustomTo(e.target.value)} className="outline-none bg-transparent" />
+                </div>
+              )}
+            </>
           </div>
         </div>
 
@@ -411,10 +409,7 @@ export default function AnalyticsClient({ initialInquiries }: { initialInquiries
           {['REVENUE', "TODAY'S SALES", 'PRODUCTS', 'COUPONS'].map(t => (
             <button
               key={t}
-              onClick={() => {
-                setActiveTab(t);
-                if (t !== 'REVENUE') setPeriod('All Time'); // Reset filter when leaving revenue tab
-              }}
+              onClick={() => setActiveTab(t)}
               className={`pb-3 text-xs font-bold uppercase tracking-wider transition-colors relative ${
                 activeTab === t ? 'text-[#dc2626]' : 'text-slate-500 hover:text-slate-800'
               }`}
