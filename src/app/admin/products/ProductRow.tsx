@@ -97,6 +97,7 @@ export default function ProductRow({ product }: { product: Product }) {
               Edit Details
             </Link>
             <form action={async () => {
+              if (!window.confirm(`Are you sure you want to delete "${product.name}"? This action cannot be undone.`)) return;
               await deleteProductAction(product.id);
             }}>
               <button className="text-red-600 hover:text-red-900 font-medium">Delete Product</button>
@@ -233,6 +234,7 @@ export default function ProductRow({ product }: { product: Product }) {
                                 Edit Prices
                               </button>
                               <form action={async () => {
+                                if (!window.confirm(`Delete the "${variant.label}" variant? This cannot be undone.`)) return;
                                 await deleteVariantAction(variant.id);
                               }}>
                                 <button className="text-red-500 hover:text-red-700 p-1" title="Delete Variant">
