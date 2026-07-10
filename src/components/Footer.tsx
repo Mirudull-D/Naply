@@ -18,13 +18,16 @@ export default function Footer() {
         <div className="container-main py-12 md:py-16">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
             <div>
-              <div className="flex flex-col items-start justify-center mb-6">
-                <span className="font-playfair text-3xl font-black text-white leading-none tracking-tight">
-                  Palani
-                </span>
-                <span className="text-xs font-bold text-primary-light tracking-[0.2em] uppercase leading-none mt-1">
-                  Bed House
-                </span>
+              <div className="flex items-center gap-3 mb-6">
+                <img src="/logo.svg" alt="Palani Bed House Logo" className="h-14 w-auto object-contain" />
+                <div className="flex flex-col items-start justify-center">
+                  <span className="font-playfair text-3xl font-black text-white leading-none tracking-tight">
+                    Palani
+                  </span>
+                  <span className="text-xs font-bold text-primary-light tracking-[0.2em] uppercase leading-none mt-1">
+                    Bed House
+                  </span>
+                </div>
               </div>
               <p className="text-gray-300 text-sm leading-relaxed mb-4">
                 Authorised Kurl-on Home wholesaler in Chennai. Premium quality mattresses at wholesale prices with immediate delivery across Tamil Nadu.

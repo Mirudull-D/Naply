@@ -113,12 +113,13 @@ export default function Header() {
 
       <nav className="w-full px-4 md:px-8 xl:px-12 relative">
         <div className="flex items-center justify-between h-16 md:h-20">
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center shrink-0 z-10">
+            <img src="/logo.svg" alt="Palani Bed House Logo" className="h-10 md:h-14 w-auto object-contain -mr-3 md:-mr-4" />
             <div className="flex flex-col items-start justify-center">
-              <span className="font-playfair text-2xl md:text-3xl font-black text-primary-dark leading-none tracking-tight">
+              <span className="font-playfair text-xl md:text-3xl font-black text-primary-dark leading-none tracking-tight">
                 Palani
               </span>
-              <span className="text-[0.65rem] md:text-xs font-bold text-gray-500 tracking-[0.2em] uppercase leading-none mt-1">
+              <span className="text-[0.55rem] md:text-xs font-bold text-gray-500 tracking-[0.2em] uppercase leading-none mt-1">
                 Bed House
               </span>
             </div>

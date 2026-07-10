@@ -229,6 +229,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         
         {/* Header Section */}
         <div className="bg-[#fdfaf9] border-b border-gray-200 p-8 sm:p-12 print:p-4 flex flex-col items-center text-center">
+          <img src="/logo.svg" alt="Palani Bed House Logo" className="h-16 w-auto object-contain mb-3" />
           <h1 className="text-3xl font-black text-gray-900 tracking-tight">Palani Bed House</h1>
           <p className="text-xs text-[#DA2128] font-bold tracking-wider mt-1 mb-4">INVOICE: {order.invoice_id || order.id}</p>
           

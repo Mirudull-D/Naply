@@ -62,6 +62,7 @@ export default function AdminLayout({
               </svg>
             </button>
             <Link href="/admin/whatsapp" className="md:hidden flex items-center gap-2">
+              <img src="/logo.svg" alt="Palani Logo" className="h-8 w-auto object-contain" />
               <span className="font-playfair text-xl font-black text-primary-dark">Palani</span>
             </Link>
             <h1 className="text-lg font-bold text-gray-800 tracking-tight hidden sm:block">Dashboard</h1>
