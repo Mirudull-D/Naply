@@ -13,7 +13,6 @@ export const size = {
 export const contentType = 'image/png';
 
 export default async function Image() {
-  // Read logo from public directory
   const logoData = await readFile(join(process.cwd(), 'public', 'logo.jpeg'));
   const logoBase64 = `data:image/jpeg;base64,${logoData.toString('base64')}`;
 
@@ -24,9 +23,9 @@ export default async function Image() {
           width: '1200px',
           height: '630px',
           display: 'flex',
+          flexDirection: 'row',
           background: '#ffffff',
           position: 'relative',
-          overflow: 'hidden',
         }}
       >
         {/* Left red accent bar */}
@@ -36,59 +35,20 @@ export default async function Image() {
             left: 0,
             top: 0,
             width: '8px',
-            height: '100%',
+            height: '630px',
             background: '#e11d48',
-          }}
-        />
-
-        {/* Red gradient background on right */}
-        <div
-          style={{
-            position: 'absolute',
-            right: 0,
-            top: 0,
-            width: '420px',
-            height: '100%',
-            background: 'linear-gradient(135deg, #fff5f5 0%, #ffe4e6 100%)',
-          }}
-        />
-
-        {/* Logo image on the right */}
-        <div
-          style={{
-            position: 'absolute',
-            right: '40px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            width: '340px',
-            height: '340px',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
           }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={logoBase64}
-            width={300}
-            height={300}
-            style={{ objectFit: 'contain' }}
-            alt="Palani Bed House Logo"
-          />
-        </div>
+        />
 
-        {/* Left text content */}
+        {/* Left content column */}
         <div
           style={{
-            position: 'absolute',
-            left: '60px',
-            top: '0',
-            width: '680px',
-            height: '100%',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
-            paddingRight: '40px',
+            padding: '60px 40px 60px 68px',
+            width: '720px',
           }}
         >
           {/* Badge */}
@@ -97,59 +57,86 @@ export default async function Image() {
               display: 'flex',
               alignItems: 'center',
               background: '#fff1f2',
-              border: '1px solid #fecdd3',
+              border: '1.5px solid #fecdd3',
               borderRadius: '100px',
               padding: '8px 20px',
               marginBottom: '28px',
-              width: 'fit-content',
               color: '#e11d48',
               fontSize: '18px',
               fontWeight: 700,
-              letterSpacing: '0.05em',
             }}
           >
-            ✓ Authorised Kurl-on Wholesaler
+            <span>Authorised Kurl-on Wholesaler</span>
           </div>
 
-          {/* Business Name */}
+          {/* Business name */}
           <div
             style={{
-              fontSize: '68px',
-              fontWeight: 900,
-              color: '#111827',
-              lineHeight: 1.05,
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'baseline',
+              flexWrap: 'wrap',
               marginBottom: '20px',
-              letterSpacing: '-0.02em',
             }}
           >
-            Palani{' '}
-            <span style={{ color: '#e11d48' }}>Bed</span>{' '}
-            House
+            <span
+              style={{
+                fontSize: '72px',
+                fontWeight: 900,
+                color: '#111827',
+                lineHeight: 1.05,
+                letterSpacing: '-0.02em',
+                marginRight: '18px',
+              }}
+            >
+              Palani
+            </span>
+            <span
+              style={{
+                fontSize: '72px',
+                fontWeight: 900,
+                color: '#e11d48',
+                lineHeight: 1.05,
+                letterSpacing: '-0.02em',
+                marginRight: '18px',
+              }}
+            >
+              Bed
+            </span>
+            <span
+              style={{
+                fontSize: '72px',
+                fontWeight: 900,
+                color: '#111827',
+                lineHeight: 1.05,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              House
+            </span>
           </div>
 
           {/* Tagline */}
           <div
             style={{
-              fontSize: '26px',
+              display: 'flex',
+              fontSize: '24px',
               color: '#6b7280',
               fontWeight: 500,
               lineHeight: 1.4,
               marginBottom: '36px',
             }}
           >
-            Premium Kurl-on Mattresses at Wholesale Prices.
-            Same-Day Delivery in Chennai.
+            Premium Kurl-on Mattresses at Wholesale Prices. Same-Day Delivery in Chennai.
           </div>
 
-          {/* URL pill */}
+          {/* Domain */}
           <div
             style={{
               display: 'flex',
+              flexDirection: 'row',
               alignItems: 'center',
               gap: '10px',
-              color: '#e11d48',
-              fontSize: '22px',
-              fontWeight: 700,
             }}
           >
             <div
@@ -158,15 +145,42 @@ export default async function Image() {
                 height: '10px',
                 borderRadius: '50%',
                 background: '#e11d48',
+                display: 'flex',
               }}
             />
-            palanibedhouse.in
+            <span
+              style={{
+                color: '#e11d48',
+                fontSize: '22px',
+                fontWeight: 700,
+              }}
+            >
+              palanibedhouse.in
+            </span>
           </div>
+        </div>
+
+        {/* Right panel with logo */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flex: 1,
+            background: 'linear-gradient(135deg, #fff5f5 0%, #ffe4e6 100%)',
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={logoBase64}
+            width={300}
+            height={300}
+            style={{ objectFit: 'contain' }}
+            alt="Logo"
+          />
         </div>
       </div>
     ),
-    {
-      ...size,
-    }
+    { ...size }
   );
 }
