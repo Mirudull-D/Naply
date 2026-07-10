@@ -3,6 +3,20 @@ import ProductCard from "@/components/ProductCard";
 import SortSelect from "@/components/SortSelect";
 import { categories } from "@/lib/mock-data";
 import { getProductsFromDB } from "@/lib/db";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Shop Kurl-on Mattresses | Palani Bed House",
+  description: "Browse our wide collection of Kurl-on mattresses, beds, bedspreads, and pillows. Wholesale prices with home delivery in Chennai.",
+  alternates: {
+    canonical: 'https://palanibedhouse.in/products',
+  },
+  openGraph: {
+    title: "Shop Kurl-on Mattresses | Palani Bed House",
+    description: "Browse our wide collection of Kurl-on mattresses, beds, bedspreads, and pillows.",
+    url: "https://palanibedhouse.in/products",
+  },
+};
 
 const materials = ["Foam", "Coir", "Spring", "Natural Latex"] as const;
 

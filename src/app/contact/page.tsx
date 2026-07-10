@@ -3,9 +3,22 @@ import Link from "next/link";
 import ContactForm from "./ContactForm";
 
 export const metadata: Metadata = {
-  title: "Contact Us - Palani Bed House",
+  title: "Contact Us | Palani Bed House",
   description:
-    "Get in touch with Palani Bed House for Kurl-on mattress inquiries, wholesale prices, and delivery across Tamil Nadu.",
+    "Get in touch with Palani Bed House for Kurl-on mattress inquiries, wholesale prices, and delivery across Tamil Nadu. Call 86107 10434.",
+  alternates: {
+    canonical: 'https://palanibedhouse.in/contact',
+  },
+  openGraph: {
+    title: "Contact Palani Bed House | Kurl-on Mattress Dealers Chennai",
+    description: "Visit or call us for Kurl-on mattress wholesale prices and same-day delivery in Chennai.",
+    url: "https://palanibedhouse.in/contact",
+  },
+  twitter: {
+    card: "summary",
+    title: "Contact Palani Bed House",
+    description: "Call 86107 10434 for wholesale mattress prices in Chennai.",
+  },
 };
 
 export default function ContactPage() {

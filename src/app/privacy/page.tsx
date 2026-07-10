@@ -2,7 +2,16 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy - Palani Bed House',
+  title: 'Privacy Policy | Palani Bed House',
+  description: 'Read the privacy policy of Palani Bed House. Learn how we collect, use, and protect your personal information.',
+  alternates: {
+    canonical: 'https://palanibedhouse.in/privacy',
+  },
+  openGraph: {
+    title: 'Privacy Policy | Palani Bed House',
+    description: 'Read the privacy policy of Palani Bed House.',
+    url: 'https://palanibedhouse.in/privacy',
+  },
 };
 
 export default function PrivacyPage() {

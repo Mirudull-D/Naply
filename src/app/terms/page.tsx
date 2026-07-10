@@ -2,7 +2,16 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service - Palani Bed House',
+  title: 'Terms of Service | Palani Bed House',
+  description: 'Read the terms and conditions for purchasing from Palani Bed House. Covers products, pricing, delivery, and warranty.',
+  alternates: {
+    canonical: 'https://palanibedhouse.in/terms',
+  },
+  openGraph: {
+    title: 'Terms of Service | Palani Bed House',
+    description: 'Read the terms and conditions for purchasing from Palani Bed House.',
+    url: 'https://palanibedhouse.in/terms',
+  },
 };
 
 export default function TermsPage() {

@@ -13,9 +13,30 @@ export async function generateMetadata({
   const products = await getProductsFromDB();
   const product = products.find(p => p.slug === slug);
   if (!product) return { title: 'Product Not Found - Palani Bed House' };
+  
+  const title = `${product.name} | Palani Bed House`;
+  const description = product.shortDescription || `Buy ${product.name} mattress at wholesale price from Palani Bed House in Chennai.`;
+  const image = product.images?.[0] || 'https://palanibedhouse.in/opengraph-image';
+
   return {
-    title: `${product.name} - Palani Bed House`,
-    description: product.shortDescription,
+    title,
+    description,
+    alternates: {
+      canonical: `https://palanibedhouse.in/product/${product.slug}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `https://palanibedhouse.in/product/${product.slug}`,
+      images: [{ url: image }],
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [image],
+    },
   };
 }
 
@@ -50,6 +71,29 @@ export default async function ProductDetailPage({
 
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org/",
+            "@type": "Product",
+            "name": product.name,
+            "image": product.images || [],
+            "description": product.shortDescription,
+            "brand": {
+              "@type": "Brand",
+              "name": "Kurl-on"
+            },
+            "offers": {
+              "@type": "Offer",
+              "url": `https://palanibedhouse.in/product/${product.slug}`,
+              "priceCurrency": "INR",
+              "price": product.sizes?.[0]?.price || 0,
+              "availability": "https://schema.org/InStock"
+            }
+          })
+        }}
+      />
       <div className="bg-white">
         <div className="container-main py-3">
           <nav className="flex items-center gap-2 text-sm text-gray-500">
