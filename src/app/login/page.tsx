@@ -68,7 +68,8 @@ export default function LoginPage() {
         <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm transition-all duration-300 hover:shadow-md">
           <div className="text-center mb-8">
             {/* Logo Section */}
-            <div className="flex justify-center mb-6">
+            <div className="flex flex-col items-center justify-center mb-6 gap-1">
+              <img src="/logo.svg" alt="Palani Bed House Logo" className="h-16 w-auto object-contain -mb-2" />
               <div className="flex flex-col items-center justify-center">
                 <span className="font-playfair text-4xl font-black text-[#da2128] leading-none tracking-tight">
                   Palani
